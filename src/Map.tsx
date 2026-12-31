@@ -78,6 +78,7 @@ export function StreetMap(p: Props) {
     const at = (x - view.x) / view.w, end = at > 0.8, start = at < 0.2;
     return <text x={end ? 10 : start ? -10 : 0} y={y} textAnchor={end ? "end" : start ? "start" : "middle"}>{text}</text>;
   };
+  const trip = p.path && String([p.path.length, p.path[p.path.length - 1]]);
   const free = useMemo(() => {
     if (!p.path) return "bl";
     const W = 380, H = 184, pts = Array.from({ length: 81 }, (_, i) => xy(along(p.path!, i / 80).at)).map(([x, y]) => [((x - target.x) / target.w) * size[0], ((y - target.y) / target.h) * size[1]]);
@@ -85,7 +86,7 @@ export function StreetMap(p: Props) {
     const hits = (left: boolean, low: boolean) => pts.filter(([x, y]) => (left ? x < W : x > size[0] - W) && (low ? y > size[1] - H : y < H)).length;
     return ([["bl", hits(true, true)], ["tl", hits(true, false)], ["tr", hits(false, false)], ["br", hits(false, true)]] as [string, number][]).reduce((a, b) => (b[1] < a[1] ? b : a))[0];
     // Chosen once per trip, so the card doesn't move when the vehicle stops.
-  }, [p.path, size]);
+  }, [trip, size]);
   const goal = p.to && xy(p.path ? p.path[p.path.length - 1] : p.to.at), kitchen = xy(KITCHEN.at);
   return (
     <div ref={el} className={"map" + (p.pick ? " pick" : "") + (small ? " small" : "")} role="group" aria-label={p.path ? `Route to ${p.to?.label}` : "Map of downtown San Francisco"}
