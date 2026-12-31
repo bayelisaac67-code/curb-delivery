@@ -27,6 +27,8 @@ export default function App({ store: s }: { store: Store }) {
     const box = end.current?.parentElement; if (box) box.scrollTop = box.scrollHeight;
     if (last?.role === "app" && aloud.current) speak(last.text);
   }, [last?.id, s.thinking]);
+  // On a phone the map sits above the chat, so bring it into view when the trip starts.
+  useEffect(() => { if (live && innerWidth <= 820) scrollTo({ top: 0, behavior: "smooth" }); }, [o?.id, ph === "arrived"]);
   const send = (t: string) => { if (!t.trim()) return; aloud.current = false; tell(s.say(t)); setText(""); };
   const pick = async (at: LngLat) => setNote((await s.pin(at)) ? "" : "That's outside the delivery area.");
   const { cart, spot } = s.state;

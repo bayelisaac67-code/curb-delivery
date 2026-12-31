@@ -23,7 +23,7 @@ export function Vehicle(p: { phase: Phase; doors: string[]; place: string; unloc
   });
   const text = msg || { cooking: "Packing at the kitchen", driving: `Driving to ${p.place}`, arrived: "Enter your pickup code", open: `Open: ${p.doors.join(", ")}. Take your food.`, done: "Picked up. Heading back.", cancelled: "Order cancelled" }[p.phase];
   return (
-    <section className="vehicle" aria-label="The vehicle">
+    <section className={"vehicle" + (ready ? " ready" : "")} aria-label="The vehicle">
       <svg viewBox="0 0 640 236" className="truck" role="img" aria-label={open ? `Doors ${p.doors.join(", ")} are open` : "Vehicle with its doors shut"}>
         <ellipse cx="322" cy="222" rx="276" ry="9" className="shadow" />
         <path d="M76 186V74q0-44 44-44h432q36 0 36 36v120z" className="body" /><path d="M76 160h512v26H76z" className="skirt" />
