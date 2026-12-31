@@ -27,7 +27,7 @@ export function useVoice(assembly: boolean, token: () => Promise<string | null>,
   }
 
   async function assemblyai() {
-    let mic: MediaStream | undefined, ws: WebSocket | undefined, text = "", over = false, quiet = 0;
+    let mic: MediaStream | undefined, ws: WebSocket | undefined, text = "", over = false, ending = false, quiet = 0;
     // Made during the press itself, because iPhones keep a later one silent.
     const audio = new AudioContext({ sampleRate: 16000 }), early: ArrayBuffer[] = [];
     const close = (send: boolean, why = "") => {
@@ -38,14 +38,22 @@ export function useVoice(assembly: boolean, token: () => Promise<string | null>,
       if (send && text.trim()) done(text); else if (why) setError(why);
     };
     const wait = () => { clearTimeout(quiet); quiet = window.setTimeout(() => close(true, "I didn't hear anything. Try again, or type."), 9000); };
-    stopper.current = () => close(true); setOn(true);
+    // Stopping sends off what was just said and gives the answer a moment to arrive, so the last words aren't lost.
+    const finish = () => { if (ws?.readyState === 1) ws.send(JSON.stringify({ type: "ForceEndpoint" })); };
+    stopper.current = () => {
+      if (ending || !mic) return close(true);
+      ending = true; mic.getTracks().forEach((t) => t.stop()); clearTimeout(quiet);
+      quiet = window.setTimeout(() => close(true, "I didn't hear anything. Try again, or type."), ws?.readyState === 1 ? 1500 : 3500);
+      finish();
+    };
+    setOn(true);
     try {
       void audio.resume();
       mic = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
       if (over) return mic.getTracks().forEach((x) => x.stop());
       const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
       await audio.audioWorklet.addModule(url); URL.revokeObjectURL(url);
-      if (over) return;
+      if (over || ending) return close(true); // Stopped before anything was recorded.
       // Keep what is said while the connection opens, so the first words aren't lost.
       const node = new AudioWorkletNode(audio, "pcm");
       node.port.onmessage = (e) => { if (ws?.readyState === 1) ws.send(e.data); else if (early.length < 100) early.push(e.data); };
@@ -56,10 +64,10 @@ export function useVoice(assembly: boolean, token: () => Promise<string | null>,
     }
     const t = await token().catch(() => null);
     if (over) return;
-    if (!t) { close(false); return Browser() ? browser() : fail("Voice is busy. You can type instead."); }
+    if (!t) { close(false); return Browser() && !ending ? browser() : fail("Voice is busy. You can type instead."); }
     ws = new WebSocket("wss://streaming.assemblyai.com/v3/ws?" + new URLSearchParams({ sample_rate: "16000", speech_model: "assemblyai-stt-3-7-realtime-agent", token: t }));
-    ws.onopen = () => { for (const b of early.splice(0)) ws!.send(b); };
-    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === "Turn" && m.transcript) { text = m.transcript; setHeard(text); wait(); if (m.end_of_turn) close(true); } };
+    ws.onopen = () => { for (const b of early.splice(0)) ws!.send(b); if (ending) finish(); };
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === "Turn" && m.transcript) { text = m.transcript; setHeard(text); if (!ending) wait(); if (m.end_of_turn) close(true); } };
     ws.onerror = () => close(true, "Lost the voice connection. Try again, or type.");
     ws.onclose = () => close(true, "Lost the voice connection. Try again, or type.");
   }
