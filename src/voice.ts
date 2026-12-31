@@ -1,0 +1,58 @@
+// Speech to text. Uses AssemblyAI when the server has a key, otherwise the
+// browser's own speech recognition.
+import { useRef, useState } from "react";
+
+const WORKLET = `registerProcessor("pcm",class extends AudioWorkletProcessor{constructor(){super();this.b=[]}process(i){const c=i[0][0];if(c){for(const x of c)this.b.push(Math.max(-1,Math.min(1,x))*32767);if(this.b.length>=1600){this.port.postMessage(new Int16Array(this.b).buffer);this.b=[]}}return true}})`;
+type Rec = { lang: string; interimResults: boolean; start(): void; stop(): void; onresult: (e: any) => void; onerror: (e: any) => void; onend: () => void };
+const Browser = (): (new () => Rec) | undefined => (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+
+export function useVoice(assembly: boolean, token: () => Promise<string | null>, done: (text: string) => void) {
+  const [on, setOn] = useState(false), [heard, setHeard] = useState(""), [error, setError] = useState(""), stopper = useRef<(() => void) | null>(null);
+  const supported = assembly || !!Browser();
+  const stop = () => stopper.current?.();
+  const fail = (m: string) => { setError(m); setOn(false); setHeard(""); stopper.current = null; };
+
+  function browser() {
+    const R = Browser();
+    if (!R) return fail("Voice isn't available in this browser. You can type instead.");
+    const r = new R(); let text = "", failed = false;
+    r.lang = "en-US"; r.interimResults = true;
+    r.onresult = (e) => { text = [...e.results].map((x: any) => x[0].transcript).join(" "); setHeard(text); };
+    r.onerror = (e) => { failed = true; fail(e.error === "no-speech" ? "I didn't hear anything. Try again." : "Voice isn't available here. You can type instead."); };
+    r.onend = () => { if (failed) return; setOn(false); setHeard(""); stopper.current = null; if (text.trim()) done(text); };
+    stopper.current = () => r.stop();
+    r.start(); setOn(true);
+  }
+
+  async function assemblyai() {
+    let mic: MediaStream | undefined, audio: AudioContext | undefined, ws: WebSocket | undefined, text = "", over = false;
+    const close = (send: boolean) => {
+      if (over) return; over = true;
+      if (ws?.readyState === 1) ws.send(JSON.stringify({ type: "Terminate" }));
+      ws?.close(); mic?.getTracks().forEach((t) => t.stop()); void audio?.close();
+      stopper.current = null; setOn(false); setHeard("");
+      if (send && text.trim()) done(text);
+    };
+    stopper.current = () => close(true); setOn(true);
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      const t = await token();
+      if (over) return mic.getTracks().forEach((x) => x.stop());
+      if (!t) { close(false); return Browser() ? browser() : fail("Voice is busy. You can type instead."); }
+      audio = new AudioContext({ sampleRate: 16000 });
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
+      await audio.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+      ws = new WebSocket("wss://streaming.assemblyai.com/v3/ws?" + new URLSearchParams({ sample_rate: "16000", speech_model: "assemblyai-stt-3-7-realtime-agent", token: t }));
+      ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === "Turn") { text = m.transcript; setHeard(text); if (m.end_of_turn && text.trim()) close(true); } };
+      ws.onerror = () => { close(false); setError("Lost the voice connection. Try again, or type."); };
+      ws.onclose = () => close(true);
+      const node = new AudioWorkletNode(audio, "pcm");
+      node.port.onmessage = (e) => { if (ws?.readyState === 1) ws.send(e.data); };
+      audio.createMediaStreamSource(mic).connect(node);
+    } catch { close(false); setError("I couldn't use the microphone. Allow it in your browser, or type."); }
+  }
+  return { supported, on, heard, error, stop, start: () => { setError(""); setHeard(""); if (assembly) void assemblyai(); else browser(); } };
+}
+export function speak(text: string) {
+  try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text.replace(/\b(\d)(\d)(\d)(\d)\b/g, "$1 $2 $3 $4"))); } catch { /* no voices here */ }
+}

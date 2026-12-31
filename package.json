@@ -1,0 +1,34 @@
+{
+  "name": "curb-delivery",
+  "version": "1.0.0",
+  "description": "Order food by voice or text and watch a vehicle bring it",
+  "scripts": {
+    "dev": "convex dev --start \"vite\"",
+    "build": "tsc && vite build",
+    "demo": "vite build --mode demo",
+    "test": "tsc && vitest run",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "@mastra/core": "^1.91.0",
+    "assemblyai": "^4.45.0",
+    "convex": "^1.52.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "convex-test": "^0.0.76",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}
