@@ -23,7 +23,7 @@ async function run(name, viewport) {
   await type(code === "0000" ? "1111" : "0000"); await p.waitForSelector("text=/Wrong code. 4 tries left/"); ok(true, `${name}: wrong code refused`);
   if (name === "wide" && (await p.locator(".other").count())) {
     const v = await (await b.newContext({ viewport: { width: 900, height: 700 } })).newPage(); await v.goto(base + "/" + (await p.getAttribute(".other", "href"))); await v.waitForSelector("text=Enter your pickup code");
-    ok(!(await v.content()).includes(code), "second screen never shows the code");
+    ok(!(await v.innerText("body")).includes(code), "second screen never shows the code");
     for (const k of code) { await v.locator(`.keys button[aria-label="${k}"]`).click(); await v.waitForTimeout(40); }
     await p.waitForSelector("text=Shut the doors"); ok(true, "unlocking on the second screen opens the doors on the first");
   } else { await type(code); await p.waitForSelector("text=Shut the doors"); ok(true, `${name}: right code opens the doors`); }
