@@ -21,7 +21,7 @@ const GROUPS = [["pizza", "Pizza"], ["hot", "Hot food"], ["cold", "Cold drinks"]
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="24" className="icon" aria-hidden="true"><path d={d} /></svg>;
 const MIC = "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3", SEND = "M12 19V5M6 11l6-6 6 6", PLUS = "M12 6v12M6 12h12", MINUS = "M6 12h12";
 
-export const Credit = () => <p className="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p>;
+export const Credit = () => <p className="credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap<span> contributors</span></a></p>;
 
 function Dish({ m, qty, add }: { m: Item; qty: number; add: (t: string) => void }) {
   const price = m.price, one = m.name.replace(/^(?!BBQ)./, (c) => c.toLowerCase());
@@ -113,16 +113,15 @@ export default function App({ store: s }: { store: Store }) {
             {ph !== "open" && <div className="ticket"><p>Pickup code</p><strong aria-label={o!.code}>{o!.code}</strong></div>}
             {here && <Truck phase={ph!} doors={o!.doors} />}
             {here ? <Keypad phase={ph!} doors={o!.doors} place={o!.spot.label} unlock={s.unlock} shut={s.shut} /> : (
-              <><p className="behind">Your food is behind <b>{doorText(o!.doors)}</b>. Enter the code when the vehicle stops and they open.</p><OnTheStreet /></>
+              <><p className="behind">Your food is behind <b>{doorText(o!.doors)}</b>. Enter the code when the vehicle stops and they open.</p><Truck phase={ph!} doors={o!.doors} /></>
             )}
-            {ph === "arrived" && <p className="small">This keypad stands in for the one on the vehicle.</p>}
             {ph !== "arrived" && <ul className="receipt">{o!.lines.map((l) => <li key={l.key}><span>{l.qty} {lineName(l)}</span><b>{money(linePrice(l))}</b></li>)}<li className="sum"><span>Total, about {minutes(o!)} min door to door</span><b>{money(o!.total)}</b></li></ul>}
             {s.shareable && <a className="other" href={"?vehicle=" + o!.id} target="_blank" rel="noreferrer">Open the vehicle's screen on another device</a>}
           </section>
         ) : (
           <>
             {ph === "done" && !cart.length && <p className="done">Picked up. Enjoy your food.</p>}
-            {!cart.length && ph !== "done" && <section className="intro"><h2>Order out loud. This drives it to you.</h2><OnTheStreet /></section>}
+            {!cart.length && ph !== "done" && <section className="intro"><h2><span>Order out loud.</span> This drives it to you.</h2><OnTheStreet /></section>}
             {cart.length > 0 && <Cart lines={cart} edit={s.edit} />}
             {GROUPS.map(([kind, title]) => (
               <section key={kind} aria-label={title}><h2>{title}</h2>

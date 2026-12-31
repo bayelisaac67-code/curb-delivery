@@ -63,7 +63,7 @@ export function StreetMap(p: Props) {
   const target = useMemo(() => {
     const pts = (stopped ? [p.path![p.path!.length - 1]] : p.path ?? [...SPOTS.map((s) => s.at), KITCHEN.at]).map(xy), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
     // Margins in screen pixels, so pins, labels and the credit always have room.
-    const [side, top, low] = p.path ? (small ? [54, 68, 46] : [54, 84, 58]) : [small ? 44 : 60, 40, small ? 90 : 60];
+    const [side, top, low] = p.path ? (small ? [54, 68, 46] : [54, 84, 58]) : [small ? 44 : 60, small && p.to ? 72 : 40, small ? 74 : 60];
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const m = stopped ? 230 / Math.min(...size) : Math.max((x1 - x0) / (size[0] - side * 2), (y1 - y0) / (size[1] - top - low), 0.4), wide = Math.min(EDGE.w / size[0], EDGE.h / size[1]), mm = stopped ? m : Math.min(m, wide), w = size[0] * mm, h = size[1] * mm;
     // Never show past the edge of the mapped area, unless the screen is too big for it.
@@ -88,7 +88,7 @@ export function StreetMap(p: Props) {
         {p.path && <><path d={d(p.path)} className="route-edge" strokeWidth={13 * u} /><path d={d(p.path)} className="route" strokeWidth={8 * u} /></>}
         {car && p.phase !== "cooking" && <path d={d([...p.path!.slice(0, car.i + 1), car.at])} className="gone" strokeWidth={8 * u} />}
         {!p.path && SPOTS.filter((s) => s.id !== p.to?.id).map((s) => {
-          const [x, y] = xy(s.at), low = ["yerba", "draves", "cityhall"].includes(s.id), go = () => p.choose?.(s.label);
+          const [x, y] = xy(s.at), low = ["yerba", "draves", small ? "" : "cityhall"].includes(s.id), go = () => p.choose?.(s.label);
           return (
             <g key={s.id} className="place" transform={`translate(${x} ${y}) scale(${u})`} role="button" tabIndex={0} aria-label={`Deliver to ${s.label}`}
               onClick={(e) => { e.stopPropagation(); go(); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }}>
@@ -96,11 +96,11 @@ export function StreetMap(p: Props) {
             </g>
           );
         })}
-        {!stopped && <g className="kitchen" transform={`translate(${kitchen[0]} ${kitchen[1]}) scale(${u})`}><rect x="-13" y="-13" width="26" height="26" rx="8" /><path d="M-5-6v4a2.500 2.500 0 0 0 5 0v-4M-2.500-6V7M5 7V-6q-3.500 2-3.500 7H5" />{!(small && p.path) && label(kitchen[0], KITCHEN.label, small ? -20 : 29)}</g>}
+        {!stopped && !(small && p.to && !p.path) && <g className="kitchen" transform={`translate(${kitchen[0]} ${kitchen[1]}) scale(${u})`}><rect x="-13" y="-13" width="26" height="26" rx="8" /><path d="M-5-6v4a2.500 2.500 0 0 0 5 0v-4M-2.500-6V7M5 7V-6q-3.500 2-3.500 7H5" />{!(small && p.path) && label(kitchen[0], KITCHEN.label, small ? -20 : 29)}</g>}
         {goal && <g className="goal" transform={`translate(${goal[0]} ${goal[1]}) scale(${u})`}><ellipse rx="9" ry="4" className="under" />{!stopped && <><path d="M0 0C-5-9-15-15-15-26a15 15 0 0 1 30 0C15-15 5-9 0 0z" /><circle cy="-26" r="5.500" /></>}{label(goal[0], p.to!.label, -50)}</g>}
         {car && c && (
           <g transform={`translate(${c[0]} ${c[1]}) scale(${u * (stopped ? 1.7 : 1)}) rotate(${(car.angle * 180) / Math.PI - 90})`} className="car">
-            <rect x="-13" y="-25" width="26" height="54" rx="7" /><image href={above} x="-14" y="-29" width="28" height="58" />
+            <rect x="-16" y="-31" width="32" height="62" rx="9" /><path d="M-9 33h18l-9 11z" /><image href={above} x="-13.500" y="-28.500" width="27" height="57" />
           </g>
         )}
       </svg>

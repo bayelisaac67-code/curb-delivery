@@ -37,8 +37,8 @@ export function Truck({ phase, doors }: { phase: Phase; doors: string[] }) {
     <div className="truck" role="img" aria-label={open ? `The vehicle with ${doorText(doors)} open` : `The vehicle. Your food is behind ${doorText(doors)}`}>
       <img src={side} width={SIDE.w} height={SIDE.h} alt="" />
       {mine.map((d) => <img key={d} src={DOORS[d].open} alt="" className={"opened" + (open ? " on" : "")} style={{ left: `${DOORS[d].at[0]}%`, top: `${DOORS[d].at[1]}%`, width: `${DOORS[d].at[2]}%` }} />)}
-      <svg viewBox={`0 0 1000 ${(1000 * SIDE.h) / SIDE.w}`} className={open ? "gone" : ""} aria-hidden="true">
-        {mine.map((d) => { const f = DOORS[d].face, x = (f[0][0] + f[1][0] + f[2][0] + f[3][0]) / 4, y = (f[0][1] + f[1][1] + f[2][1] + f[3][1]) / 4; return <g key={d}><polygon points={f.map((p) => p.join()).join(" ")} /><text x={x} y={y}>{d}</text></g>; })}
+      <svg viewBox={`0 0 1000 ${(1000 * SIDE.h) / SIDE.w}`} className={open ? "open" : ""} aria-hidden="true">
+        {mine.map((d) => { const f = DOORS[d].face, x = (f[0][0] + f[1][0] + f[2][0] + f[3][0]) / 4, y = (f[0][1] + f[1][1] + f[2][1] + f[3][1]) / 4; return <g key={d}><polygon points={f.map((p) => p.join()).join(" ")} /><g transform={open ? `translate(${Math.min(...f.map((p) => p[0])) + 34} ${Math.max(...f.map((p) => p[1])) - 22})` : `translate(${x + 8} ${y})`}><rect x="-31" y="-21" width="62" height="42" rx="6" /><text>{d}</text></g></g>; })}
       </svg>
     </div>
   );
@@ -62,7 +62,8 @@ export function Keypad(p: Props) {
   });
   const text = msg || { cooking: "Packing at the kitchen", driving: `Driving to ${p.place}`, arrived: "Enter your pickup code", open: `Take your food from ${doorText(p.doors)}.`, done: "Picked up. Heading back.", cancelled: "Order cancelled" }[p.phase];
   return (
-    <div className="pad">
+    <div className={"pad" + (ready ? " screen" : "")}>
+      {ready && <p className="where">The vehicle's keypad</p>}
       <p className={"say" + (bad ? " bad" : "")} role="status">{text}</p>
       {open ? <button className="big" onClick={p.shut}>Shut the doors</button> : ready && (
         <><div className={"digits" + (bad ? " bad" : "")} aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} className={code.length === i ? "next" : ""}>{code[i] ?? ""}</i>)}</div>
