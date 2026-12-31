@@ -35,7 +35,7 @@ export function useStore(): Store {
     return r.intent === "checkout" ? place() : r.reply;
   };
   return {
-    ready: true, ...d, thinking: false, skew: 0, brain: "built-in rules", assembly: false, shareable: false,
+    ready: true, ...d, thinking: false, skew: 0, brain: "built-in rules", assembly: false, shareable: false, telegram: null,
     say: async (text) => { if (!text.trim()) return; add("you", text.trim()); add("app", answer(text)); },
     edit: (key, qty) => { const r = applyOp(ref.current.state, { t: "qty", key, qty }); set({ state: r.state }); if (r.problem) add("app", r.problem); },
     pin: async (at) => { const spot = spotAt(at); if (spot) set({ state: { ...ref.current.state, spot } }); return !!spot; },

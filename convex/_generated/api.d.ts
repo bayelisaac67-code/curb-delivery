@@ -9,6 +9,7 @@
  */
 
 import type * as agent from "../agent.js";
+import type * as chat from "../chat.js";
 import type * as http from "../http.js";
 import type * as orders from "../orders.js";
 import type * as voice from "../voice.js";
@@ -21,6 +22,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   agent: typeof agent;
+  chat: typeof chat;
   http: typeof http;
   orders: typeof orders;
   voice: typeof voice;
@@ -52,4 +54,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  photon: import("@photon-ai/convex/_generated/component.js").ComponentApi<"photon">;
+};

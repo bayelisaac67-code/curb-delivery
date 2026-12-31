@@ -6,7 +6,7 @@ export const spot = v.object({ id: v.string(), label: v.string(), at: v.array(v.
 
 export default defineSchema({
   // sid is a random id kept in the customer's browser. Holding it is what makes an order yours.
-  sessions: defineTable({ sid: v.string(), cart: v.array(line), spot: v.union(spot, v.null()), pending: v.union(v.object({ qty: v.number(), size: line.fields.size }), v.null()), orderId: v.optional(v.id("orders")), thinkingSince: v.optional(v.number()) }).index("by_sid", ["sid"]),
+  sessions: defineTable({ sid: v.string(), cart: v.array(line), spot: v.union(spot, v.null()), pending: v.union(v.object({ qty: v.number(), size: line.fields.size }), v.null()), orderId: v.optional(v.id("orders")), thinkingSince: v.optional(v.number()), chatId: v.optional(v.string()) }).index("by_sid", ["sid"]),
   messages: defineTable({ sid: v.string(), role: v.union(v.literal("you"), v.literal("app")), text: v.string(), by: v.optional(v.string()) }).index("by_sid", ["sid"]),
   orders: defineTable({
     lines: v.array(line), total: v.number(), spot, path: v.array(v.array(v.number())), meters: v.number(), doors: v.array(v.string()),

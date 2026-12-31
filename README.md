@@ -8,7 +8,13 @@ The vehicle, kitchen, menu and prices are samples. The streets are real, and so 
 
 - **Convex** holds orders, chat, routes and pickup codes. Every screen updates live. The code is checked on the server, never sent to the vehicle's screen, and five wrong tries lock the keypad for a minute.
 - **Mastra** runs the agent that takes the order (`convex/agent.ts`). It can change an order only through checked tools, so it can't invent food or prices. With no model key, or if the model fails, built-in rules take over.
+- **Photon** takes orders from Telegram, iMessage and other chat apps (`convex/chat.ts`). A chat uses the same rules, limits and pickup code as the site, and gets a message when the vehicle arrives. Off until its settings are added.
 - **AssemblyAI** turns speech into text as you talk. The browser gets a one-minute token, never the key. Without a key, the browser's own speech recognition is used.
+
+Two more tools test the app rather than run in it:
+
+- **Daytona** starts an empty cloud computer, clones this repository, runs the tests, then orders and picks up a pizza in a browser there: `DAYTONA_API_KEY=... npm run check:clean` (`scripts/clean_machine.mjs`).
+- **Revyl** orders from the live site in a cloud browser at a phone's size, checks what the screen says and keeps a recording: `npx @revyl/verify login`, then `npm run check:phone` (`verify/order.mts`).
 
 ## Run it
 
@@ -23,9 +29,12 @@ Optional settings, added with `npx convex env set NAME value`:
 | `ANTHROPIC_API_KEY` | The key for that model |
 | `ORDER_MODEL_URL`, `ORDER_MODEL_KEY` | Use any OpenAI-compatible model instead |
 | `ASSEMBLYAI_API_KEY` | Turns on AssemblyAI speech |
+| `PHOTON_PROJECT_ID`, `PHOTON_API_KEY`, `PHOTON_WEBHOOK_SECRET` | Turn on ordering from chat apps. In Photon, send the `message.received` event to `https://<your deployment>.convex.site/photon/webhook` |
+| `TELEGRAM_LINK` | Shows the Telegram bot on the site, for example `https://t.me/YourBot` |
+| `SITE_URL` | Adds a link to the vehicle's screen to orders from a chat |
 | `BOT_SECRET` | Lets a chat bot order through `POST /say` (see `convex/http.ts`) |
 
-`npm test` checks ordering, routes and codes. `npm run build && npx vite preview`, then `npm run e2e`, orders and picks up a pizza in a real browser. `npm run demo` builds a preview that needs no server.
+`npm test` checks ordering, routes, codes and chat orders. `npm run build && npx vite preview`, then `npm run e2e`, orders and picks up a pizza in a real browser. `npm run demo` builds a preview that needs no server.
 
 ## Put it online
 

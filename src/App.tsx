@@ -128,6 +128,7 @@ export default function App({ store: s }: { store: Store }) {
                 <ul className={"dishes " + kind}>{MENU.filter((m) => m.kind === kind).map((m) => <Dish key={m.id} m={m} qty={count(cart.filter((l) => l.id === m.id), kind)} add={send} />)}</ul>
               </section>
             ))}
+            {s.telegram?.startsWith("https://t.me/") && <p className="chat"><a href={s.telegram} target="_blank" rel="noreferrer">Order from Telegram</a> and get a message when it arrives.</p>}
             <p className="small">This is a demo. The kitchen, menu, prices and vehicle are samples, and nothing is charged.</p>
             <PhotoCredits />
           </>

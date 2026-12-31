@@ -7,11 +7,14 @@
     "build": "tsc && vite build",
     "demo": "vite build --mode demo",
     "test": "tsc && vitest run",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "check:clean": "node scripts/clean_machine.mjs",
+    "check:phone": "node verify/order.mts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^6.0.1",
     "@mastra/core": "^1.91.0",
+    "@photon-ai/convex": "^0.3.1",
     "assemblyai": "^4.45.0",
     "convex": "^1.52.0",
     "react": "^19.3.1",
@@ -20,6 +23,7 @@
   },
   "devDependencies": {
     "@edge-runtime/vm": "^5.0.0",
+    "@revyl/verify": "^0.9.4",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

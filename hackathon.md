@@ -7,19 +7,22 @@
 - **Repo:** https://github.com/bayelisaac67-code/curb-delivery
 - **Frontend:** Other
 - **Convex deployment:** https://dynamic-armadillo-213.convex.cloud
-- **Components:** none
-- **Partner stack:** convex, mastra, assemblyai
+- **Components:** @photon-ai/convex
+- **Partner stack:** convex, mastra, assemblyai, photon, daytona, revyl
 - **Convex features:** schema, tables, indexes, queries, mutations, actions, HTTP actions, scheduled functions, realtime queries
 - **Auth:** none
 - **AI models:** none on by default; the model is set with ORDER_MODEL
 - **Started:** 2026-12-31T06:03:36Z
-- **Last updated:** 2026-12-31T16:48:06Z
+- **Last updated:** 2026-12-31T18:05:34Z
 
 ## Partner evidence
 
 - **Convex:** schema, tables, indexes, queries, mutations, actions, HTTP actions, scheduled functions, realtime queries (`convex/schema.ts`, `convex/orders.ts`, `convex/http.ts`)
 - **Mastra:** agent that takes the order through checked tools; off until a model key is set, when built-in rules answer instead (`convex/agent.ts`)
 - **AssemblyAI:** live speech to text with short-lived tokens; off until a key is set, when the browser's own speech recognition is used (`convex/voice.ts`, `src/voice.ts`)
+- **Photon:** orders from Telegram, iMessage and other chat apps through its Convex component, with a message on arrival; off until its keys are set (`convex/convex.config.ts`, `convex/chat.ts`)
+- **Daytona:** a clean-machine check that clones this repository into a sandbox, tests it and places an order; run by hand (`scripts/clean_machine.mjs`)
+- **Revyl:** an order placed on the live site from a cloud browser; run by hand (`verify.config.ts`, `verify/order.mts`)
 
 ## Log
 
@@ -49,3 +52,10 @@ design: driving, stopped with your doors marked, and with those doors open
 (`src/pictures`, `src/Food.tsx`, `src/Vehicle.tsx`). The screens are plain white
 with one accent colour, and the map always fills its frame (`src/style.css`,
 `src/Map.tsx`).
+
+### 2026-12-31 - partner tools
+Added ordering from chat apps with Photon. A chat is an ordinary session, so
+replies, the pickup code and the arrival notice go back to it (`convex/chat.ts`,
+`tests/chat.test.ts`). Added a clean-machine check on
+Daytona and a phone-size order on Revyl. None of the three has run on its service yet
+(`scripts/clean_machine.mjs`, `verify/order.mts`).
