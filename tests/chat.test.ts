@@ -47,6 +47,15 @@ test("the same message delivered twice adds the food once", async () => {
   await text("two colas", { id: "same" }); await text("two colas", { id: "same" });
   expect(await t.run(async (ctx) => (await ctx.db.query("sessions").first())?.cart.map((l) => l.qty))).toEqual([2]);
 });
+test("a flood of messages gets a few answers, not one each", async () => {
+  const { t, text, replies } = start();
+  const sent = async () => (await t.query(components.photon.outbox.list, { spaceId: SPACE, limit: 200 })).length;
+  for (let i = 0; i < 10; i++) await text("/start");
+  expect(await sent()).toBe(5);
+  for (let i = 0; i < 35; i++) await text("a cola");
+  expect((await replies()).filter((r) => /lot of messages/.test(r))).toHaveLength(1);
+  expect(await sent()).toBe(5 + 25 + 1);
+});
 test("group chats are left alone", async () => {
   const { text, replies } = start();
   await text("a pizza", { kind: "group" });

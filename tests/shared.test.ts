@@ -48,6 +48,12 @@ describe("understanding orders", () => {
     expect(talk("a coke to city hall", "don't place the order yet").intent).toBe("none");
     expect(cart("a coke to city hall", "don't place the order yet")).toBe("1 cola");
   });
+  test("a question or a yes with more food doesn't place the order", () => {
+    for (const said of ["yes, add wings", "yeah and a large pepperoni pizza", "how do I place the order?", "did you place the order?", "never place the order", "before you place the order add wings"]) expect(talk("a coke to union square", said).intent, said).not.toBe("checkout");
+    for (const said of ["yes", "yes please", "yes, place the order", "can you place the order", "add wings and place the order"]) expect(talk("a coke to union square", said).intent, said).toBe("checkout");
+    expect(cart("a coke to union square", "yes, add wings")).toBe("1 cola and 1 portion of hot wings");
+  });
+  test("a word that is also part of JavaScript is not a number", () => expect(talk("constructor pizza").state.pending?.qty ?? 1).toBe(1));
   test("asks which pizza, and admits when it's lost", () => {
     expect(talk("two large pizzas").reply).toMatch(/Which pizza/);
     expect(talk("colourless green ideas").reply).toMatch(/didn't catch/);

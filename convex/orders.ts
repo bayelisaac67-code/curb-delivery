@@ -96,7 +96,11 @@ export async function hear(ctx: MutationCtx, sid: string, said: string, chatId?:
   let s = await own(ctx, sid);
   if (!text) return;
   if (chatId && s.chatId !== chatId) { await ctx.db.patch(s._id, { chatId }); s = { ...s, chatId }; }
-  if (!(await allow(ctx, "say:" + sid, 25, 60_000))) { await say(ctx, sid, "app", "That's a lot of messages. Give me a minute."); return; }
+  if (!(await allow(ctx, "say:" + sid, 25, 60_000))) {
+    // Said once a minute, not once a message, so two bots can't keep answering each other.
+    if (await allow(ctx, "slow:" + sid, 1, 60_000)) await say(ctx, sid, "app", "That's a lot of messages. Give me a minute.");
+    return;
+  }
   await say(ctx, sid, "you", text);
   if (Date.now() - (s.thinkingSince ?? 0) < 40_000) { await say(ctx, sid, "app", "One moment, I'm still on your last message."); return; }
   if (process.env.ORDER_MODEL && (await allow(ctx, "agent:all", 1500, 86_400_000))) {

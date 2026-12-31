@@ -31,7 +31,7 @@ function near(a: string, b: string, max: number) {
   return row[b.length] <= max;
 }
 const fix = (w: string) => (w.length < 5 || LONG.includes(w) || PLAIN.has(w) ? w : LONG.find((l) => near(w, l, w.length > 8 ? 2 : 1)) ?? w);
-const count = (w: string | undefined) => (w === undefined ? undefined : NUM[w] ?? (/^\d{1,4}$/.test(w) ? Number(w) : undefined));
+const count = (w: string | undefined) => (w === undefined ? undefined : Object.hasOwn(NUM, w) ? NUM[w] : (/^\d{1,4}$/.test(w) ? Number(w) : undefined));
 const title = (t: string) => t.replace(/(^| )[a-z]/g, (c) => c.toUpperCase());
 
 /** Reads "one large and one small" starting at word i. */
@@ -79,7 +79,10 @@ export function understand(text: string, start: State): { state: State; intent: 
   const far = spot ? null : elsewhere(t);
   if (far) { t = t.replace(` ${far} `, " "); said.push(/^(me|here|house|home|place|apartment|flat|office|work|hotel|dorm|school|address|door)$/.test(far) ? PLACES : `I can't deliver to ${title(far)}. ${PLACES}`); }
 
-  const checkout = !holdOff && / (thats (it|all|everything)|(place|submit|confirm|send) (the |my |this )?(order|it)|check ?out|order it|go ahead|im done|yes|yep|yeah|that is (it|all)) /.test(t);
+  const finished = / (thats (it|all|everything)|(place|submit|confirm|send) (the |my |this )?(order|it)|check ?out|order it|go ahead|im done|that is (it|all)) /.test(t);
+  // "How do I place the order?" and "did you place the order?" are questions, and "never" means no.
+  const asking = / (how|why|did|have you|never|before) /.test(t);
+  if (finished && asking && !food && !spot) return end("status", s.cart.length ? `You haven't placed it yet. ${summary(s)} Say "place order" when you're ready.` : "You haven't ordered yet. What would you like?");
   const ws = t.replace(/ (thats|that is) (it|all|everything) /, " ").trim().split(" ").filter(Boolean);
   const tweak = /^(please )?(actually )?(can you )?(make|change) (it|that|them|the|those) /.test(t.trim() + " ");
 
@@ -171,6 +174,8 @@ export function understand(text: string, start: State): { state: State; intent: 
 
   const problems = said.join(" ");
   if (s.pending && bare) return end("none", [problems, `Which pizza? We have ${list(MENU.filter((m) => m.kind === "pizza").map((m) => m.name.replace(" pizza", "")))}.`].filter(Boolean).join(" "));
+  // A plain "yes" places the order, but "yes, add wings" only adds the wings.
+  const checkout = !holdOff && !asking && (finished || (/ (yes|yep|yeah) /.test(t) && !did.length));
   if (checkout && !problems) return end("checkout", "");
   if (did.length) {
     const where = s.spot ? `It goes to ${s.spot.label}. Say "place order" when you're ready.` : s.cart.length ? "Where should it go?" : "";
