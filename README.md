@@ -27,6 +27,11 @@ Optional settings, added with `npx convex env set NAME value`:
 
 `npm test` checks ordering, routes and codes. `npm run build && npx vite preview`, then `npm run e2e`, orders and picks up a pizza in a real browser. `npm run demo` builds a preview that needs no server.
 
+## Put it online
+
+1. `npx convex deploy` puts the backend on Convex and prints its URL.
+2. `VITE_CONVEX_URL=<that URL> npm run build` makes the site in `dist/`, which any static host can serve. The live copy is on the `gh-pages` branch.
+
 ## Known limits
 
 It covers downtown San Francisco only, one order per customer at a time, and takes no payments. Turn restrictions and traffic aren't modelled.
