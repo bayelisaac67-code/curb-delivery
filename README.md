@@ -36,4 +36,4 @@ Optional settings, added with `npx convex env set NAME value`:
 
 It covers downtown San Francisco only, one order per customer at a time, and takes no payments. Turn restrictions and traffic aren't modelled.
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. `scripts/build_map.py` made `shared/map.json` from an [OpenStreetMap extract](https://github.com/interline-io/planetutils/blob/master/examples/san-francisco-downtown.osm.pbf).
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. `scripts/build_map.py` and `scripts/build_buildings.py` made `shared/map.json` and `shared/buildings.json` from an [OpenStreetMap extract](https://github.com/interline-io/planetutils/blob/master/examples/san-francisco-downtown.osm.pbf).

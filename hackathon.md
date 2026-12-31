@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none on by default; the model is set with ORDER_MODEL
 - **Started:** 2026-12-31T06:03:36Z
-- **Last updated:** 2026-12-31T06:24:19Z
+- **Last updated:** 2026-12-31T10:13:23Z
 
 ## Partner evidence
 
@@ -34,3 +34,10 @@ and the Mastra agent all change an order through the same checks
 Made phones show the map first when a trip starts, switched the build to
 relative paths so any static host can serve it, and put the app online with its
 backend on Convex (`src/App.tsx`, `vite.config.ts`, `convex.json`).
+
+### 2026-12-31 - dc7eebc
+Redesigned every screen. The menu now has a drawing of each dish and a price for
+each pizza size, the map shows downtown's real buildings, and the trip screen
+leads with the time left, the pickup code and the doors to open. The keypad
+appears only once the vehicle has stopped (`src/App.tsx`, `src/Food.tsx`,
+`src/Map.tsx`, `src/Vehicle.tsx`, `scripts/build_buildings.py`).
