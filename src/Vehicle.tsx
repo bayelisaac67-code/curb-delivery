@@ -1,45 +1,46 @@
 import { useEffect, useState } from "react";
-import { doorKind, type Phase } from "../shared/order";
+import type { Phase } from "../shared/order";
+import openC1 from "./pictures/open-C1.webp";
+import openC2 from "./pictures/open-C2.webp";
+import openH1 from "./pictures/open-H1.webp";
+import openH2 from "./pictures/open-H2.webp";
+import openP1 from "./pictures/open-P1.webp";
+import openP2 from "./pictures/open-P2.webp";
+import openP3 from "./pictures/open-P3.webp";
+import openP4 from "./pictures/open-P4.webp";
+import side from "./pictures/side.webp";
+import street from "./pictures/street.webp";
 
-// The side that faces the customer: four pizza doors, two hot and two cold.
-const DOORS = [
-  ...[0, 1, 2, 3].map((i) => ({ id: "P" + (i + 1), x: 172, y: 52 + i * 29, w: 156, h: 25 })),
-  { id: "H1", x: 336, y: 52, w: 84, h: 54 }, { id: "H2", x: 336, y: 110, w: 84, h: 54 },
-  { id: "C1", x: 428, y: 52, w: 84, h: 54 }, { id: "C2", x: 428, y: 110, w: 84, h: 54 },
-];
+//META
+const SIDE = { w: 1267, h: 789 };
+// Each door: its open picture, where that goes over the side picture (left, top, width in %), and its corners.
+const DOORS: Record<string, { open: string; at: number[]; face: number[][] }> = {
+  C1: { open: openC1, at: [67.561, 31.432, 17.758], face: [[794.4, 308.3], [795.6, 199.0], [680.1, 200.2], [679.4, 310.2]] },
+  C2: { open: openC2, at: [55.801, 31.559, 17.364], face: [[677.9, 310.2], [678.6, 200.2], [561.5, 201.4], [561.2, 312.2]] },
+  H1: { open: openH1, at: [67.64, 13.181, 17.837], face: [[795.7, 195.9], [796.9, 85.7], [680.9, 86.1], [680.1, 197.1]] },
+  H2: { open: openH2, at: [55.801, 13.308, 17.443], face: [[678.7, 197.1], [679.4, 86.1], [561.7, 86.5], [561.5, 198.3]] },
+  P1: { open: openP1, at: [24.467, 13.435, 25.888], face: [[439.4, 141.8], [439.3, 86.9], [248.3, 87.5], [248.9, 143.0]] },
+  P2: { open: openP2, at: [24.546, 22.687, 25.809], face: [[439.6, 199.5], [439.4, 144.9], [248.9, 146.1], [249.4, 201.4]] },
+  P3: { open: openP3, at: [24.625, 31.939, 25.73], face: [[439.7, 257.0], [439.6, 202.6], [249.4, 204.5], [250.0, 259.5]] },
+  P4: { open: openP4, at: [24.625, 41.191, 25.73], face: [[439.8, 314.2], [439.7, 260.1], [250.0, 262.7], [250.5, 317.4]] },
+};
+//END
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 export const doorText = (doors: string[]) => `${doors.length === 1 ? "door" : "doors"} ${list(doors)}`;
 
-function Inside({ d }: { d: (typeof DOORS)[number] }) {
-  const x = d.x + d.w / 2, y = d.y + d.h;
-  if (doorKind(d.id) === "Pizza") return <g><rect x={x - 48} y={y - 15} width="96" height="12" rx="2" fill="#e9c48c" /><path d={`M${x - 48} ${y - 10}h96`} stroke="#a8743a" strokeWidth="1.500" /></g>;
-  if (doorKind(d.id) === "Hot") return <g><path d={`M${x - 20} ${y - 36}h40l-4 32h-32z`} fill="#e9c48c" /><path d={`M${x - 20} ${y - 36}h40l-1 8h-38z`} fill="#cf9f5e" /></g>;
-  return <g>{[-13, 13].map((o) => <g key={o}><path d={`M${x + o - 9} ${y - 32}h18l-2.500 28h-13z`} fill="#fff" /><path d={`M${x + o - 8} ${y - 24}h16l-1 11h-14z`} fill={o < 0 ? "#bd2b56" : "#6b3a24"} /></g>)}</g>;
-}
+export const OnTheStreet = () => <img src={street} width="1350" height="900" className="street" alt="The delivery vehicle: a cream four-wheeled box, with a screen on its nose and ten doors along its side" />;
 
+/** The kerb side of the vehicle, with your doors marked while it waits and open once the code is right. */
 export function Truck({ phase, doors }: { phase: Phase; doors: string[] }) {
-  const open = phase === "open", ready = phase === "arrived";
+  const open = phase === "open", mine = Object.keys(DOORS).filter((d) => doors.includes(d));
   return (
-    <svg viewBox="28 6 596 252" className="truck" role="img" aria-label={open ? `The vehicle with ${doorText(doors)} open` : `The vehicle. Your food is behind ${doorText(doors)}`}>
-      <path d="M28 236h596v22H28z" className="kerb-top" /><path d="M28 244h596v14H28z" className="kerb-face" />
-      <ellipse cx="326" cy="236" rx="270" ry="6" className="shadow" />
-      <rect x="236" y="14" width="150" height="14" rx="5" className="dark" /><rect x="293" y="6" width="36" height="12" rx="5" className="dark" />
-      <path d="M66 200V96q0-30 21-51 21-20 52-20h413q34 0 34 34v141q0 8-8 8H74q-8 0-8-8z" className="body" />
-      <path d="M66 184h520v16q0 8-8 8H74q-8 0-8-8z" className="skirt" />
-      <path d="M66 124V96q0-30 21-51 21-20 52-20h15v88q0 11-11 11z" className="glass" /><path d="M80 98q0-24 17-40 14-13 32-14" className="shine" />
-      <rect x="66" y="138" width="26" height="13" rx="6" className="lamp" /><rect x="574" y="128" width="12" height="34" rx="4" className="tail" />
-      {DOORS.map((d) => {
-        const mine = doors.includes(d.id), up = open && mine;
-        return (
-          <g key={d.id} className={"door" + (mine ? " mine" : "") + (up ? " up" : "")}>
-            <rect x={d.x} y={d.y} width={d.w} height={d.h} rx="6" className="hole" />{up && <Inside d={d} />}
-            <g className="flap"><rect x={d.x} y={d.y} width={d.w} height={d.h} rx="6" className="panel" /><text x={d.x + 11} y={d.y + 18}>{d.id}</text><rect x={d.x + d.w / 2 - 13} y={d.y + d.h - 8} width="26" height="3.500" rx="1.750" className="grip" /></g>
-          </g>
-        );
-      })}
-      <rect x="524" y="66" width="44" height="58" rx="7" className="dark" /><text x="546" y="100" textAnchor="middle" className="glow">{open ? "OPEN" : ready ? "PIN" : ""}</text>
-      {[124, 532].map((x) => <g key={x}><path d={`M${x - 46} 208a46 46 0 0 1 92 0z`} className="arch" /><circle cx={x} cy="206" r="32" className="tyre" /><circle cx={x} cy="206" r="17" className="hub" /><circle cx={x} cy="206" r="5" className="tyre" /></g>)}
-    </svg>
+    <div className="truck" role="img" aria-label={open ? `The vehicle with ${doorText(doors)} open` : `The vehicle. Your food is behind ${doorText(doors)}`}>
+      <img src={side} width={SIDE.w} height={SIDE.h} alt="" />
+      {mine.map((d) => <img key={d} src={DOORS[d].open} alt="" className={"opened" + (open ? " on" : "")} style={{ left: `${DOORS[d].at[0]}%`, top: `${DOORS[d].at[1]}%`, width: `${DOORS[d].at[2]}%` }} />)}
+      <svg viewBox={`0 0 1000 ${(1000 * SIDE.h) / SIDE.w}`} className={open ? "gone" : ""} aria-hidden="true">
+        {mine.map((d) => { const f = DOORS[d].face, x = (f[0][0] + f[1][0] + f[2][0] + f[3][0]) / 4, y = (f[0][1] + f[1][1] + f[2][1] + f[3][1]) / 4; return <g key={d}><polygon points={f.map((p) => p.join()).join(" ")} /><text x={x} y={y}>{d}</text></g>; })}
+      </svg>
+    </div>
   );
 }
 

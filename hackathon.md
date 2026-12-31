@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none on by default; the model is set with ORDER_MODEL
 - **Started:** 2026-12-31T06:03:36Z
-- **Last updated:** 2026-12-31T10:13:23Z
+- **Last updated:** 2026-12-31T16:48:06Z
 
 ## Partner evidence
 
@@ -41,3 +41,11 @@ each pizza size, the map shows downtown's real buildings, and the trip screen
 leads with the time left, the pickup code and the doors to open. The keypad
 appears only once the vehicle has stopped (`src/App.tsx`, `src/Food.tsx`,
 `src/Map.tsx`, `src/Vehicle.tsx`, `scripts/build_buildings.py`).
+
+### 2026-12-31 - second redesign
+Replaced every drawing. The menu uses real food photos, credited in the app and
+in `README.md`, and the vehicle is now rendered from the project's own 3D
+design: driving, stopped with your doors marked, and with those doors open
+(`src/pictures`, `src/Food.tsx`, `src/Vehicle.tsx`). The screens are plain white
+with one accent colour, and the map always fills its frame (`src/style.css`,
+`src/Map.tsx`).

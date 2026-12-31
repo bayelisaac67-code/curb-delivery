@@ -37,3 +37,18 @@ Optional settings, added with `npx convex env set NAME value`:
 It covers downtown San Francisco only, one order per customer at a time, and takes no payments. Turn restrictions and traffic aren't modelled.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. `scripts/build_map.py` and `scripts/build_buildings.py` made `shared/map.json` and `shared/buildings.json` from an [OpenStreetMap extract](https://github.com/interline-io/planetutils/blob/master/examples/san-francisco-downtown.osm.pbf).
+
+The food photos are stand-ins, not this sample kitchen's dishes. They are cropped and colour-adjusted, and used under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/):
+
+- [Pizza](https://www.flickr.com/photos/andreanna/2837852339), Andreanna Moya Photography
+- [Pizza margherita](https://www.flickr.com/photos/iwashitashoichi/22132311531), Shoichi Iwashita
+- [Roasted vegetable tart](https://www.flickr.com/photos/wordridden/9147387), Jessica Spengler
+- [Andrew's Special from Il Cane Rosso](https://www.flickr.com/photos/travelista/5664895734), The Travelista
+- [Senegal 13](https://www.flickr.com/photos/buenosairesprensa/5818064717), Gobierno de la Ciudad de Buenos Aires
+- [Chicken Wings Plated with Sauce](https://www.flickr.com/photos/caboosespiceco/10350252303), Caboose Spice & Company
+- [Formosa Oolong Tea + Garlic Bread](https://www.flickr.com/photos/u-suke/5322867591), Yusuke Kawasaki
+- [Banquet Iced Beverage](https://www.flickr.com/photos/dinnerseries/14741663680), Didriks
+- [Cold Brew Coffee](https://www.flickr.com/photos/photo-digest/12905000284), media.digest
+- [Water bottle](https://www.flickr.com/photos/rorybe/20376141224), Rory Harnden
+
+The vehicle pictures are renders of the project's own vehicle design.

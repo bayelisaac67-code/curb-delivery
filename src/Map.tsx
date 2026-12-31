@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import outlines from "../shared/buildings.json";
 import { type LngLat, KITCHEN, MAP, SPOTS, along } from "../shared/streets";
+import above from "./pictures/above.webp";
 import type { Phase } from "../shared/order";
 
 const O: LngLat = [-122.4195, 37.7918], KX = 111320 * Math.cos((37.78 * Math.PI) / 180), KY = 111320;
@@ -27,19 +28,13 @@ const City = memo(function City() {
   const blocks = (outlines as number[][]).map((b) => `M${b[0]} ${b[1]}l${b.slice(2).join(" ")}z`).join("");
   return (
     <>
-      <defs>
-        <linearGradient id="fx"><stop offset="0" stopColor="#000" /><stop offset=".07" stopColor="#fff" /><stop offset=".93" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient>
-        <linearGradient id="fy" x2="0" y2="1"><stop offset="0" stopColor="#000" /><stop offset=".07" stopColor="#fff" /><stop offset=".93" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient>
-        <mask id="mx" maskUnits="userSpaceOnUse" x="0" y="0" width={EDGE.w} height={EDGE.h}><rect width={EDGE.w} height={EDGE.h} fill="url(#fx)" /></mask>
-        <mask id="my" maskUnits="userSpaceOnUse" x="0" y="0" width={EDGE.w} height={EDGE.h}><rect width={EDGE.w} height={EDGE.h} fill="url(#fy)" /></mask>
-      </defs>
-      <g mask="url(#mx)"><g mask="url(#my)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         {MAP.parks.map((p, i) => <path key={i} d={d(p) + "Z"} className="park" />)}
         <path d={MAP.extra.map(d).join("")} className="road" strokeWidth="9" />
         <path d={roads(1)} className="road" strokeWidth="11" /><path d={roads(2)} className="road" strokeWidth="15" /><path d={roads(3)} className="road" strokeWidth="20" />
-        <path d={blocks} className="depth" transform="translate(3 5)" /><path d={blocks} className="block" />
+        <path d={blocks} className="block" />
         <path d={MAP.freeway.map(d).join("")} className="freeway" strokeWidth="18" />
-      </g></g>
+      </g>
     </>
   );
 });
@@ -68,11 +63,15 @@ export function StreetMap(p: Props) {
   const target = useMemo(() => {
     const pts = (stopped ? [p.path![p.path!.length - 1]] : p.path ?? [...SPOTS.map((s) => s.at), KITCHEN.at]).map(xy), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
     // Margins in screen pixels, so pins, labels and the credit always have room.
-    const [side, top, low] = p.path ? [54, 84, 58] : [small ? 44 : 60, 40, small ? 58 : 60];
+    const [side, top, low] = p.path ? (small ? [54, 68, 46] : [54, 84, 58]) : [small ? 44 : 60, 40, small ? 90 : 60];
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const m = stopped ? 230 / Math.min(...size) : Math.max((x1 - x0) / (size[0] - side * 2), (y1 - y0) / (size[1] - top - low), 0.4), w = size[0] * m, h = size[1] * m;
-    return { x: (x0 + x1 - w) / 2, y: stopped ? y0 - h * 0.52 : (y0 + y1 - h + (low - top) * m) / 2, w, h };
-  }, [p.path, size, stopped]);
+    const m = stopped ? 230 / Math.min(...size) : Math.max((x1 - x0) / (size[0] - side * 2), (y1 - y0) / (size[1] - top - low), 0.4), wide = Math.min(EDGE.w / size[0], EDGE.h / size[1]), mm = stopped ? m : Math.min(m, wide), w = size[0] * mm, h = size[1] * mm;
+    // Never show past the edge of the mapped area, unless the screen is too big for it.
+    const keep = (v: number, span: number, all: number) => (span > all ? (all - span) / 2 : Math.min(Math.max(v, 0), all - span));
+    let y = stopped ? y0 - h * 0.52 : (y0 + y1 - h + (low - top) * mm) / 2;
+    if (p.to && !p.path) { const g = xy(p.to.at)[1]; y = Math.max(Math.min(y, g - 76 * mm), g + 40 * mm - h); }
+    return { x: keep((x0 + x1 - w) / 2, w, EDGE.w), y: keep(y, h, EDGE.h), w, h };
+  }, [p.path, p.to, size, stopped]);
   const view = useCamera(target), u = view.w / size[0]; // metres per screen pixel, so text and pins keep one size
   const car = p.path && p.phase !== "done" ? along(p.path, p.f) : null, c = car && xy(car.at);
   const label = (x: number, text: string, y: number) => {
@@ -97,13 +96,11 @@ export function StreetMap(p: Props) {
             </g>
           );
         })}
-        {!stopped && <g className="kitchen" transform={`translate(${kitchen[0]} ${kitchen[1]}) scale(${u})`}><rect x="-13" y="-13" width="26" height="26" rx="8" /><path d="M-5-6v4a2.500 2.500 0 0 0 5 0v-4M-2.500-6V7M5 7V-6q-3.500 2-3.500 7H5" />{label(kitchen[0], KITCHEN.label, small && !p.path ? -20 : 29)}</g>}
+        {!stopped && <g className="kitchen" transform={`translate(${kitchen[0]} ${kitchen[1]}) scale(${u})`}><rect x="-13" y="-13" width="26" height="26" rx="8" /><path d="M-5-6v4a2.500 2.500 0 0 0 5 0v-4M-2.500-6V7M5 7V-6q-3.500 2-3.500 7H5" />{!(small && p.path) && label(kitchen[0], KITCHEN.label, small ? -20 : 29)}</g>}
         {goal && <g className="goal" transform={`translate(${goal[0]} ${goal[1]}) scale(${u})`}><ellipse rx="9" ry="4" className="under" />{!stopped && <><path d="M0 0C-5-9-15-15-15-26a15 15 0 0 1 30 0C15-15 5-9 0 0z" /><circle cy="-26" r="5.500" /></>}{label(goal[0], p.to!.label, -50)}</g>}
         {car && c && (
-          <g transform={`translate(${c[0]} ${c[1]}) scale(${u * (stopped ? 1.9 : 1.25)}) rotate(${(car.angle * 180) / Math.PI})`} className="car">
-            <rect x="-23" y="-10" width="48" height="24" rx="8" className="shade" />
-            <rect x="-19" y="-14" width="11" height="28" rx="3" className="tyre" /><rect x="9" y="-14" width="11" height="28" rx="3" className="tyre" />
-            <rect x="-25" y="-11" width="50" height="22" rx="6.500" className="shell" /><path d="M14-8.500h3.500Q22-8.500 22-4v8q0 4.500-4.500 4.500H14z" className="glass" /><path d="M-20-6.500H9M-20 6.500H9" className="seam" /><circle cx="4" r="3.500" className="glass" />
+          <g transform={`translate(${c[0]} ${c[1]}) scale(${u * (stopped ? 1.7 : 1)}) rotate(${(car.angle * 180) / Math.PI - 90})`} className="car">
+            <rect x="-13" y="-25" width="26" height="54" rx="7" /><image href={above} x="-14" y="-29" width="28" height="58" />
           </g>
         )}
       </svg>

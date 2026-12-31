@@ -13,12 +13,13 @@ async function run(name, viewport) {
   ok((await p.textContent(".checkout")).includes("Place") === false, `${name}: won't offer checkout without a place`);
   await p.locator(".map").click({ position: { x: Math.round(viewport.width * 0.25), y: 180 } });
   await p.waitForSelector("text=/Delivering to/"); ok(true, `${name}: tapping the map picks a corner: ` + (await p.textContent(".tip")));
-  await say("actually to Union Square"); await p.waitForSelector("text=Delivering to Union Square"); await shot("2-cart");
+  await say("actually to Union Square"); await p.waitForSelector("text=Delivering to Union Square"); await p.waitForTimeout(900); await shot("2-cart");
   await say("place order"); await p.waitForSelector(".ticket strong"); const code = await p.textContent(".ticket strong");
   ok(/^\d{4}$/.test(code), `${name}: got a pickup code`);
   ok(!(await p.locator(".keys button").count()), `${name}: no keypad before arrival`);
   await p.waitForSelector("text=/min to Union Square/", { timeout: 30000 }); await p.waitForTimeout(6000); await shot("3-driving");
   await p.waitForSelector("text=/It's here/", { timeout: 60000 });
+  await p.waitForTimeout(1200); await shot("4-arrived");
   const type = async (c) => { for (const k of c) { await p.locator(`.keys button[aria-label="${k}"]`).click(); await p.waitForTimeout(40); } };
   await type(code === "0000" ? "1111" : "0000"); await p.waitForSelector("text=/Wrong code. 4 tries left/"); ok(true, `${name}: wrong code refused`);
   if (name === "wide" && (await p.locator(".other").count())) {
@@ -27,7 +28,7 @@ async function run(name, viewport) {
     for (const k of code) { await v.locator(`.keys button[aria-label="${k}"]`).click(); await v.waitForTimeout(40); }
     await p.waitForSelector("text=Shut the doors"); ok(true, "unlocking on the second screen opens the doors on the first");
   } else { await type(code); await p.waitForSelector("text=Shut the doors"); ok(true, `${name}: right code opens the doors`); }
-  await p.waitForTimeout(900); await shot("4-open"); await p.click("text=Shut the doors"); await p.waitForSelector("text=/Picked up/");
+  await p.waitForTimeout(900); await shot("5-open"); await p.click("text=Shut the doors"); await p.waitForSelector("text=/Picked up/");
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: no sideways scroll`);
 }
 await Promise.all([run("wide", { width: 1360, height: 860 }), run("phone", { width: 390, height: 844 })]);

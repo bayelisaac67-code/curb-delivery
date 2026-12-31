@@ -3,10 +3,10 @@ import { type Line, count, lineName, linePrice, total } from "../shared/cart";
 import { type Item, MENU, SIZES, money } from "../shared/menu";
 import { SPEEDUP, type Order, arrivedText, minutes, phase, placedText } from "../shared/order";
 import { type LngLat, SPOTS } from "../shared/streets";
-import { Food } from "./Food";
+import { Food, PhotoCredits } from "./Food";
 import { StreetMap } from "./Map";
 import type { Msg, Store } from "./store";
-import { Keypad, Truck, doorText } from "./Vehicle";
+import { Keypad, OnTheStreet, Truck, doorText } from "./Vehicle";
 import { speak, useVoice } from "./voice";
 
 export function useNow(skew: number, busy: boolean) {
@@ -27,11 +27,11 @@ function Dish({ m, qty, add }: { m: Item; qty: number; add: (t: string) => void 
   const price = m.price, one = m.name.replace(/^(?!BBQ)./, (c) => c.toLowerCase());
   return (
     <li className={"dish " + m.kind}>
-      <div className="plate"><Food id={m.id} />{qty > 0 && <b className="qty" aria-label={`${qty} in your order`}>{qty}</b>}</div>
-      <h3>{m.name}</h3>
+      <Food id={m.id} />
+      <h3>{m.name}{qty > 0 && <span className="qty">{qty} in your order</span>}</h3>
       {typeof price === "number"
-        ? <button className="add" onClick={() => add(`Add ${one}`)} aria-label={`Add ${one}, ${money(price)}`}><span>{money(price)}</span><Icon d={PLUS} /></button>
-        : <div className="sizes" role="group" aria-label={`Add ${one}`}>{SIZES.map((s) => <button key={s} onClick={() => add(`Add a ${s} ${one}`)} aria-label={`Add a ${s} ${one}, ${money(price[s])}`}><span>{s}</span><b>${price[s] / 100}</b></button>)}</div>}
+        ? <button className="add" onClick={() => add(`Add ${one}`)} aria-label={`Add ${one}, ${money(price)}`}>{money(price)}<Icon d={PLUS} /></button>
+        : <div className="sizes" role="group" aria-label={`Add ${one}`}>{SIZES.map((s) => <button key={s} onClick={() => add(`Add a ${s} ${one}`)} aria-label={`Add a ${s} ${one}, ${money(price[s])}`}><span>{s}</span>${price[s] / 100}</button>)}</div>}
     </li>
   );
 }
@@ -49,15 +49,7 @@ function Cart({ lines, edit }: { lines: Line[]; edit: Store["edit"] }) {
   );
 }
 
-/** The trip as a painted kerb: green up to where the vehicle is. */
-function Kerb({ f, to }: { f: number; to: string }) {
-  return (
-    <div className="kerb" style={{ "--f": f } as React.CSSProperties}>
-      <div className="lane"><svg viewBox="0 0 64 36" className="mini" aria-hidden="true"><path d="M3 27V14Q3 4 14 4h42q5 0 5 5v18z" className="body" /><path d="M3 16v-2Q3 4 14 4h4v12z" className="glass" /><circle cx="15" cy="28" r="7" className="tyre" /><circle cx="49" cy="28" r="7" className="tyre" /><circle cx="15" cy="28" r="3" className="hub" /><circle cx="49" cy="28" r="3" className="hub" /></svg></div>
-      <div className="stones"><i /></div><p><span>Kitchen</span><span>{to}</span></p>
-    </div>
-  );
-}
+const Progress = ({ f, to }: { f: number; to: string }) => <div className="progress"><div><i style={{ transform: `scaleX(${f})` }} /></div><p><span>Kitchen</span><span>{to}</span></p></div>;
 
 /** The latest answer, with the rest of the chat one press away. Stays quiet when the screen already says the same thing. */
 function Replies({ messages, thinking, quiet, start }: { messages: Msg[]; thinking: boolean; quiet: boolean; start: React.ReactNode }) {
@@ -117,18 +109,20 @@ export default function App({ store: s }: { store: Store }) {
         {live ? (
           <section className={"trip " + ph} aria-label="Your delivery">
             <h2 role="status">{headline}</h2>
-            {!here && <Kerb f={ph === "driving" ? progress(o!, now) : 0} to={o!.spot.label} />}
+            {!here && <Progress f={ph === "driving" ? progress(o!, now) : 0} to={o!.spot.label} />}
             {ph !== "open" && <div className="ticket"><p>Pickup code</p><strong aria-label={o!.code}>{o!.code}</strong></div>}
-            <Truck phase={ph!} doors={o!.doors} />
+            {here && <Truck phase={ph!} doors={o!.doors} />}
             {here ? <Keypad phase={ph!} doors={o!.doors} place={o!.spot.label} unlock={s.unlock} shut={s.shut} /> : (
-              <><p className="behind">Your food is behind <b>{doorText(o!.doors)}</b>. Enter the code when the vehicle stops and they open.</p>
-                <ul className="receipt">{o!.lines.map((l) => <li key={l.key}><Food id={l.id} /><span>{l.qty} {lineName(l)}</span><b>{money(linePrice(l))}</b></li>)}<li className="sum"><span>Total, about {minutes(o!)} min door to door</span><b>{money(o!.total)}</b></li></ul></>
+              <><p className="behind">Your food is behind <b>{doorText(o!.doors)}</b>. Enter the code when the vehicle stops and they open.</p><OnTheStreet /></>
             )}
+            {ph === "arrived" && <p className="small">This keypad stands in for the one on the vehicle.</p>}
+            {ph !== "arrived" && <ul className="receipt">{o!.lines.map((l) => <li key={l.key}><span>{l.qty} {lineName(l)}</span><b>{money(linePrice(l))}</b></li>)}<li className="sum"><span>Total, about {minutes(o!)} min door to door</span><b>{money(o!.total)}</b></li></ul>}
             {s.shareable && <a className="other" href={"?vehicle=" + o!.id} target="_blank" rel="noreferrer">Open the vehicle's screen on another device</a>}
           </section>
         ) : (
           <>
             {ph === "done" && !cart.length && <p className="done">Picked up. Enjoy your food.</p>}
+            {!cart.length && ph !== "done" && <section className="intro"><h2>Order out loud. This drives it to you.</h2><OnTheStreet /></section>}
             {cart.length > 0 && <Cart lines={cart} edit={s.edit} />}
             {GROUPS.map(([kind, title]) => (
               <section key={kind} aria-label={title}><h2>{title}</h2>
@@ -136,13 +130,14 @@ export default function App({ store: s }: { store: Store }) {
               </section>
             ))}
             <p className="small">This is a demo. The kitchen, menu, prices and vehicle are samples, and nothing is charged.</p>
+            <PhotoCredits />
           </>
         )}
       </div>
 
       <footer>
         {!live && cart.length > 0 && <button className="big checkout" onClick={() => (spot ? tell(s.checkout()) : askWhere())}><span>{spot ? "Place order" : "Choose where it goes"}</span><b>{items} {items === 1 ? "item" : "items"}, {money(total(cart))}</b></button>}
-        <Replies messages={s.messages} thinking={s.thinking} quiet={live && !!last && [placedText(o!), arrivedText(o!)].includes(last.text)} start={<div className="hints"><p>Say or type what you want</p>{HINTS.map((h) => <button key={h} onClick={() => send(h)}>{h}</button>)}</div>} />
+        <Replies messages={s.messages} thinking={s.thinking} quiet={live && !!last && [placedText(o!), arrivedText(o!)].includes(last.text)} start={live ? null : <div className="hints">{HINTS.map((h) => <button key={h} onClick={() => send(h)}>{h}</button>)}</div>} />
         <form onSubmit={(e) => { e.preventDefault(); send(text); }} className={voice.on ? "hearing" : ""}>
           <label htmlFor="order" className="sr">Your order</label>
           <input id="order" value={voice.on ? voice.heard : text} readOnly={voice.on} placeholder={voice.on ? "Listening" : live ? "Ask where it is" : "Two large pizzas to City Hall"} autoComplete="off" maxLength={400} onChange={(e) => setText(e.target.value)} />
