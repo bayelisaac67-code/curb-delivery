@@ -6,6 +6,7 @@ import { EMPTY, applyOp, type Op, type State } from "../shared/cart";
 import { arrivedText, makeOrder, phase, placedText, statusText, tryCode, type Order } from "../shared/order";
 import { spotAt, type LngLat } from "../shared/streets";
 import { understand } from "../shared/understand";
+import { tell } from "./chat";
 
 const asOrder = (o: Doc<"orders">) => o as unknown as Order;
 const session = (ctx: QueryCtx, sid: string) => ctx.db.query("sessions").withIndex("by_sid", (q) => q.eq("sid", sid)).unique();
@@ -17,7 +18,13 @@ async function own(ctx: MutationCtx, sid: string) {
   if (s) return s;
   return (await ctx.db.get(await ctx.db.insert("sessions", { sid, ...EMPTY })))!;
 }
-const say = (ctx: MutationCtx, sid: string, role: "you" | "app", text: string, by?: string) => ctx.db.insert("messages", { sid, role, text, by });
+/** Saves a message. If the customer is ordering from a chat app, our side is sent there too. */
+async function say(ctx: MutationCtx, sid: string, role: "you" | "app", text: string, by?: string) {
+  if (!text) return;
+  await ctx.db.insert("messages", { sid, role, text, by });
+  const to = role === "app" ? (await session(ctx, sid))?.chatId : undefined;
+  if (to) await tell(ctx, to, text);
+}
 const save = (ctx: MutationCtx, id: Id<"sessions">, s: State) => ctx.db.patch(id, { cart: s.cart, spot: s.spot, pending: s.pending });
 
 /** Fixed-window limit. Returns false once the key is used up. */
@@ -36,14 +43,17 @@ async function active(ctx: QueryCtx, s: Doc<"sessions"> | null) {
 }
 
 async function place(ctx: MutationCtx, s: Doc<"sessions">, state: State) {
-  if (await active(ctx, s)) return "One order at a time. Pick this one up first.";
+  const now = await active(ctx, s);
+  // A second press of "Place order" is not a second order.
+  if (now) return now.placedAt > Date.now() - 5000 ? "" : "One order at a time. Pick this one up first.";
   if (!(await allow(ctx, "orders:all", 2000, 86_400_000))) return "The demo has reached today's order limit. Try again tomorrow.";
   const o = makeOrder(state, Date.now(), String(Math.floor(1000 + Math.random() * 9000)));
   if ("problem" in o) return o.problem;
   const orderId = await ctx.db.insert("orders", o as never);
   await ctx.db.patch(s._id, { orderId, ...EMPTY });
   await ctx.scheduler.runAt(o.arriveAt, internal.orders.arrived, { orderId, sid: s.sid });
-  return placedText(o);
+  const site = s.chatId && process.env.SITE_URL;
+  return placedText(o) + (site ? ` Watch it here: ${site.replace(/\/$/, "")}/?vehicle=${orderId}` : "");
 }
 
 /** The built-in rules. Used when there is no AI key, or when the agent fails. */
@@ -65,7 +75,7 @@ export const get = query({
   handler: async (ctx, { sid }) => {
     const s = await session(ctx, sid), order = s?.orderId ? await ctx.db.get(s.orderId) : null;
     const messages = (await ctx.db.query("messages").withIndex("by_sid", (q) => q.eq("sid", sid)).order("desc").take(60)).reverse();
-    return { state: stateOf(s), thinkingSince: s?.thinkingSince ?? 0, order, messages, agent: !!process.env.ORDER_MODEL, voice: !!process.env.ASSEMBLYAI_API_KEY };
+    return { state: stateOf(s), thinkingSince: s?.thinkingSince ?? 0, order, messages, agent: !!process.env.ORDER_MODEL, voice: !!process.env.ASSEMBLYAI_API_KEY, telegram: process.env.TELEGRAM_LINK ?? null };
   },
 });
 
@@ -80,22 +90,30 @@ export const vehicle = query({
   },
 });
 
+/** Takes what a customer said, in the browser or a chat app, and answers it. */
+export async function hear(ctx: MutationCtx, sid: string, said: string, chatId?: string) {
+  const text = said.trim().slice(0, 400);
+  let s = await own(ctx, sid);
+  if (!text) return;
+  if (chatId && s.chatId !== chatId) { await ctx.db.patch(s._id, { chatId }); s = { ...s, chatId }; }
+  if (!(await allow(ctx, "say:" + sid, 25, 60_000))) {
+    // Said once a minute, not once a message, so two bots can't keep answering each other.
+    if (await allow(ctx, "slow:" + sid, 1, 60_000)) await say(ctx, sid, "app", "That's a lot of messages. Give me a minute.");
+    return;
+  }
+  await say(ctx, sid, "you", text);
+  if (Date.now() - (s.thinkingSince ?? 0) < 40_000) { await say(ctx, sid, "app", "One moment, I'm still on your last message."); return; }
+  if (process.env.ORDER_MODEL && (await allow(ctx, "agent:all", 1500, 86_400_000))) {
+    await ctx.db.patch(s._id, { thinkingSince: Date.now() });
+    await ctx.scheduler.runAfter(0, internal.agent.reply, { sid, text });
+    return;
+  }
+  await say(ctx, sid, "app", await byRules(ctx, s, text), "rules");
+}
+
 export const send = mutation({
   args: { sid: v.string(), text: v.string() },
-  handler: async (ctx, a) => {
-    const text = a.text.trim().slice(0, 400), s = await own(ctx, a.sid);
-    if (!text) return;
-    if (!(await allow(ctx, "say:" + a.sid, 25, 60_000))) { await say(ctx, a.sid, "app", "That's a lot of messages. Give me a minute."); return; }
-    await say(ctx, a.sid, "you", text);
-    const busy = Date.now() - (s.thinkingSince ?? 0) < 40_000;
-    if (busy) { await say(ctx, a.sid, "app", "One moment, I'm still on your last message."); return; }
-    if (process.env.ORDER_MODEL && (await allow(ctx, "agent:all", 1500, 86_400_000))) {
-      await ctx.db.patch(s._id, { thinkingSince: Date.now() });
-      await ctx.scheduler.runAfter(0, internal.agent.reply, { sid: a.sid, text });
-      return;
-    }
-    await say(ctx, a.sid, "app", await byRules(ctx, s, text), "rules");
-  },
+  handler: (ctx, a) => hear(ctx, a.sid, a.text),
 });
 
 export const edit = mutation({

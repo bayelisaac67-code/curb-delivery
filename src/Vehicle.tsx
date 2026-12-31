@@ -1,54 +1,74 @@
 import { useEffect, useState } from "react";
-import { doorKind, type Phase } from "../shared/order";
+import type { Phase } from "../shared/order";
+import openC1 from "./pictures/open-C1.webp";
+import openC2 from "./pictures/open-C2.webp";
+import openH1 from "./pictures/open-H1.webp";
+import openH2 from "./pictures/open-H2.webp";
+import openP1 from "./pictures/open-P1.webp";
+import openP2 from "./pictures/open-P2.webp";
+import openP3 from "./pictures/open-P3.webp";
+import openP4 from "./pictures/open-P4.webp";
+import side from "./pictures/side.webp";
+import street from "./pictures/street.webp";
 
-// The side that faces the customer: four pizza doors, two hot and two cold.
-const DOORS = [
-  ...[0, 1, 2, 3].map((i) => ({ id: "P" + (i + 1), x: 176, y: 46 + i * 31, w: 150, h: 27 })),
-  { id: "H1", x: 334, y: 46, w: 84, h: 58 }, { id: "H2", x: 334, y: 108, w: 84, h: 58 },
-  { id: "C1", x: 426, y: 46, w: 84, h: 58 }, { id: "C2", x: 426, y: 108, w: 84, h: 58 },
-];
+//META
+const SIDE = { w: 1267, h: 789 };
+// Each door: its open picture, where that goes over the side picture (left, top, width in %), and its corners.
+const DOORS: Record<string, { open: string; at: number[]; face: number[][] }> = {
+  C1: { open: openC1, at: [67.561, 31.432, 17.758], face: [[794.4, 308.3], [795.6, 199.0], [680.1, 200.2], [679.4, 310.2]] },
+  C2: { open: openC2, at: [55.801, 31.559, 17.364], face: [[677.9, 310.2], [678.6, 200.2], [561.5, 201.4], [561.2, 312.2]] },
+  H1: { open: openH1, at: [67.64, 13.181, 17.837], face: [[795.7, 195.9], [796.9, 85.7], [680.9, 86.1], [680.1, 197.1]] },
+  H2: { open: openH2, at: [55.801, 13.308, 17.443], face: [[678.7, 197.1], [679.4, 86.1], [561.7, 86.5], [561.5, 198.3]] },
+  P1: { open: openP1, at: [24.467, 13.435, 25.888], face: [[439.4, 141.8], [439.3, 86.9], [248.3, 87.5], [248.9, 143.0]] },
+  P2: { open: openP2, at: [24.546, 22.687, 25.809], face: [[439.6, 199.5], [439.4, 144.9], [248.9, 146.1], [249.4, 201.4]] },
+  P3: { open: openP3, at: [24.625, 31.939, 25.73], face: [[439.7, 257.0], [439.6, 202.6], [249.4, 204.5], [250.0, 259.5]] },
+  P4: { open: openP4, at: [24.625, 41.191, 25.73], face: [[439.8, 314.2], [439.7, 260.1], [250.0, 262.7], [250.5, 317.4]] },
+};
+//END
+const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+export const doorText = (doors: string[]) => `${doors.length === 1 ? "door" : "doors"} ${list(doors)}`;
 
-export function Vehicle(p: { phase: Phase; doors: string[]; place: string; unlock(code: string): Promise<{ ok: boolean; say: string }>; shut(): void }) {
-  const [code, setCode] = useState(""), [msg, setMsg] = useState(""), [bad, setBad] = useState(false), open = p.phase === "open", ready = p.phase === "arrived";
-  useEffect(() => { setMsg(""); setCode(""); setBad(false); }, [p.phase]);
-  const press = async (k: string) => {
-    if (!ready) return;
-    if (k === "del") return setCode((c) => c.slice(0, -1));
-    const next = (code + k).slice(0, 4); setCode(next); setMsg(""); setBad(false);
-    if (next.length === 4) { const r = await p.unlock(next); setMsg(r.say); setBad(!r.ok); setCode(""); }
-  };
-  useEffect(() => {
-    const f = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest("input,textarea")) return; if (/^\d$/.test(e.key)) void press(e.key); else if (e.key === "Backspace") void press("del"); };
-    addEventListener("keydown", f); return () => removeEventListener("keydown", f);
-  });
-  const text = msg || { cooking: "Packing at the kitchen", driving: `Driving to ${p.place}`, arrived: "Enter your pickup code", open: `Open: ${p.doors.join(", ")}. Take your food.`, done: "Picked up. Heading back.", cancelled: "Order cancelled" }[p.phase];
+export const OnTheStreet = () => <img src={street} width="1350" height="900" className="street" alt="The delivery vehicle: a cream four-wheeled box, with a screen on its nose and ten doors along its side" />;
+
+/** The kerb side of the vehicle, with your doors marked while it waits and open once the code is right. */
+export function Truck({ phase, doors }: { phase: Phase; doors: string[] }) {
+  const open = phase === "open", mine = Object.keys(DOORS).filter((d) => doors.includes(d));
   return (
-    <section className={"vehicle" + (ready ? " ready" : "")} aria-label="The vehicle">
-      <svg viewBox="0 0 640 236" className="truck" role="img" aria-label={open ? `Doors ${p.doors.join(", ")} are open` : "Vehicle with its doors shut"}>
-        <ellipse cx="322" cy="222" rx="276" ry="9" className="shadow" />
-        <path d="M76 186V74q0-44 44-44h432q36 0 36 36v120z" className="body" /><path d="M76 160h512v26H76z" className="skirt" />
-        <path d="M76 104V74q0-44 44-44h30v74z" className="nose" /><circle cx="92" cy="138" r="9" className="lamp" /><rect x="578" y="118" width="10" height="34" rx="3" className="stop" />
-        <rect x="528" y="58" width="42" height="56" rx="5" className="screen" /><text x="549" y="92" textAnchor="middle" className="glow">{open ? "OK" : ready ? "PIN" : "···"}</text>
-        {DOORS.map((d) => {
-          const mine = p.doors.includes(d.id), up = open && mine;
-          return (
-            <g key={d.id} className={"door" + (mine ? " mine" : "") + (up ? " up" : "")}>
-              <rect x={d.x} y={d.y} width={d.w} height={d.h} rx="4" className="hole" />
-              {up && (d.id[0] === "P" ? <g className="food"><rect x={d.x + 24} y={d.y + 11} width={d.w - 48} height="12" rx="2" /><path d={`M${d.x + 24} ${d.y + 15}h${d.w - 48}`} /></g> : <g className="food"><path d={`M${d.x + 24} ${d.y + 24}h36l-4 30h-28z`} /><path d={`M${d.x + 32} ${d.y + 24}q10-14 20 0`} fill="none" /></g>)}
-              <g className="flap"><rect x={d.x} y={d.y} width={d.w} height={d.h} rx="4" className="panel" /><text x={d.x + 10} y={d.y + 19}>{d.id}</text><rect x={d.x + d.w / 2 - 12} y={d.y + d.h - 7} width="24" height="3" rx="1.5" className="grip" /></g>
-            </g>
-          );
-        })}
-        {[150, 498].map((x) => <g key={x}><path d={`M${x - 46} 194a46 46 0 0 1 92 0z`} className="fender" /><circle cx={x} cy="196" r="29" className="tyre" /><circle cx={x} cy="196" r="13" className="hub" /></g>)}
+    <div className="truck" role="img" aria-label={open ? `The vehicle with ${doorText(doors)} open` : `The vehicle. Your food is behind ${doorText(doors)}`}>
+      <img src={side} width={SIDE.w} height={SIDE.h} alt="" />
+      {mine.map((d) => <img key={d} src={DOORS[d].open} alt="" className={"opened" + (open ? " on" : "")} style={{ left: `${DOORS[d].at[0]}%`, top: `${DOORS[d].at[1]}%`, width: `${DOORS[d].at[2]}%` }} />)}
+      <svg viewBox={`0 0 1000 ${(1000 * SIDE.h) / SIDE.w}`} className={open ? "open" : ""} aria-hidden="true">
+        {mine.map((d) => { const f = DOORS[d].face, x = (f[0][0] + f[1][0] + f[2][0] + f[3][0]) / 4, y = (f[0][1] + f[1][1] + f[2][1] + f[3][1]) / 4; return <g key={d}><polygon points={f.map((p) => p.join()).join(" ")} /><g transform={open ? `translate(${Math.min(...f.map((p) => p[0])) + 34} ${Math.max(...f.map((p) => p[1])) - 22})` : `translate(${x + 8} ${y})`}><rect x="-31" y="-21" width="62" height="42" rx="6" /><text>{d}</text></g></g>; })}
       </svg>
-      <div className="pad">
-        <p className={"say" + (bad ? " bad" : "")} role="status">{text}</p>
-        {open ? <button className="big" onClick={p.shut}>Shut the doors</button> : (
-          <><div className="digits" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i}>{code[i] ?? ""}</i>)}</div>
-            <div className="keys">{["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k, i) => k ? <button key={i} disabled={!ready} aria-label={k === "del" ? "Delete" : k} onClick={() => press(k)}>{k === "del" ? "←" : k}</button> : <span key={i} />)}</div></>
-        )}
-      </div>
-    </section>
+    </div>
   );
 }
-export const doorText = (doors: string[]) => ["Pizza", "Hot", "Cold"].map((k) => [k, doors.filter((d) => doorKind(d) === k)] as const).filter(([, d]) => d.length).map(([k, d]) => `${k}: ${d.join(", ")}`).join("  ·  ");
+
+const Back = () => <svg viewBox="0 0 24 24" width="24" className="icon" aria-hidden="true"><path d="M9 5h11v14H9l-6-7zM12 9.500l5 5m0-5l-5 5" /></svg>;
+
+type Props = { phase: Phase; doors: string[]; place: string; /** Seconds until a locked keypad works again. */ locked: number; unlock(code: string): Promise<{ ok: boolean; say: string }>; shut(): void };
+export function Keypad(p: Props) {
+  const [code, setCode] = useState(""), [msg, setMsg] = useState(""), [bad, setBad] = useState(false), open = p.phase === "open", ready = p.phase === "arrived", shutOut = ready && p.locked > 0;
+  useEffect(() => { setMsg(""); setCode(""); setBad(false); }, [p.phase, p.locked > 0]);
+  const press = async (k: string) => {
+    if (!ready || shutOut) return;
+    if (k === "del") return setCode((c) => c.slice(0, -1));
+    const next = (code + k).slice(0, 4); setCode(next); setMsg(""); setBad(false);
+    if (next.length === 4) { const r = await p.unlock(next); setMsg(r.ok ? "" : r.say); setBad(!r.ok); setCode(""); }
+  };
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest("input,textarea,select")) return; if (/^\d$/.test(e.key)) void press(e.key); else if (e.key === "Backspace") void press("del"); };
+    addEventListener("keydown", f); return () => removeEventListener("keydown", f);
+  });
+  const text = (shutOut && `Too many wrong codes. Try again in ${p.locked} ${p.locked === 1 ? "second" : "seconds"}.`) || msg || { cooking: "Packing at the kitchen", driving: `Driving to ${p.place}`, arrived: "Enter your pickup code", open: `Take your food from ${doorText(p.doors)}.`, done: "Picked up. Heading back.", cancelled: "Order cancelled" }[p.phase];
+  return (
+    <div className={"pad" + (ready ? " screen" : "")}>
+      {ready && <p className="where">The vehicle's keypad</p>}
+      <p className={"say" + (bad ? " bad" : "")} role="status">{text}</p>
+      {open ? <button className="big" onClick={p.shut}>Shut the doors</button> : ready && (
+        <><div className={"digits" + (bad ? " bad" : "")} aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} className={code.length === i ? "next" : ""}>{code[i] ?? ""}</i>)}</div>
+          <div className="keys">{["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k, i) => k ? <button key={i} disabled={shutOut} aria-label={k === "del" ? "Delete" : k} onClick={() => press(k)}>{k === "del" ? <Back /> : k}</button> : <span key={i} />)}</div></>
+      )}
+    </div>
+  );
+}

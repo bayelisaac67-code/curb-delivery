@@ -19,7 +19,7 @@ export const SPOTS: (Spot & { aliases: string[] })[] = [
   { id: "yerba", label: "Yerba Buena Gardens", at: [-122.40265, 37.78466], aliases: ["yerba buena gardens", "yerba buena"] },
   { id: "powell", label: "Powell Street Station", at: [-122.40694, 37.78496], aliases: ["powell street station", "powell station", "powell street", "powell"] },
   { id: "draves", label: "Victoria Manalo Draves Park", at: [-122.40606, 37.77693], aliases: ["victoria manalo draves park", "manalo draves park", "draves park"] },
-  { id: "grace", label: "Grace Cathedral", at: [-122.41383, 37.79171], aliases: ["grace cathedral"] },
+  { id: "boeddeker", label: "Boeddeker Park", at: [-122.41235, 37.78395], aliases: ["boeddeker park", "boeddeker", "bodeker park", "eddy and jones"] },
 ];
 
 export function nearest(p: LngLat) {
