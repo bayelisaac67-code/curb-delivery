@@ -46,12 +46,12 @@ export function Truck({ phase, doors }: { phase: Phase; doors: string[] }) {
 
 const Back = () => <svg viewBox="0 0 24 24" width="24" className="icon" aria-hidden="true"><path d="M9 5h11v14H9l-6-7zM12 9.500l5 5m0-5l-5 5" /></svg>;
 
-type Props = { phase: Phase; doors: string[]; place: string; unlock(code: string): Promise<{ ok: boolean; say: string }>; shut(): void };
+type Props = { phase: Phase; doors: string[]; place: string; /** Seconds until a locked keypad works again. */ locked: number; unlock(code: string): Promise<{ ok: boolean; say: string }>; shut(): void };
 export function Keypad(p: Props) {
-  const [code, setCode] = useState(""), [msg, setMsg] = useState(""), [bad, setBad] = useState(false), open = p.phase === "open", ready = p.phase === "arrived";
-  useEffect(() => { setMsg(""); setCode(""); setBad(false); }, [p.phase]);
+  const [code, setCode] = useState(""), [msg, setMsg] = useState(""), [bad, setBad] = useState(false), open = p.phase === "open", ready = p.phase === "arrived", shutOut = ready && p.locked > 0;
+  useEffect(() => { setMsg(""); setCode(""); setBad(false); }, [p.phase, p.locked > 0]);
   const press = async (k: string) => {
-    if (!ready) return;
+    if (!ready || shutOut) return;
     if (k === "del") return setCode((c) => c.slice(0, -1));
     const next = (code + k).slice(0, 4); setCode(next); setMsg(""); setBad(false);
     if (next.length === 4) { const r = await p.unlock(next); setMsg(r.ok ? "" : r.say); setBad(!r.ok); setCode(""); }
@@ -60,14 +60,14 @@ export function Keypad(p: Props) {
     const f = (e: KeyboardEvent) => { if ((e.target as HTMLElement).closest("input,textarea,select")) return; if (/^\d$/.test(e.key)) void press(e.key); else if (e.key === "Backspace") void press("del"); };
     addEventListener("keydown", f); return () => removeEventListener("keydown", f);
   });
-  const text = msg || { cooking: "Packing at the kitchen", driving: `Driving to ${p.place}`, arrived: "Enter your pickup code", open: `Take your food from ${doorText(p.doors)}.`, done: "Picked up. Heading back.", cancelled: "Order cancelled" }[p.phase];
+  const text = (shutOut && `Too many wrong codes. Try again in ${p.locked} ${p.locked === 1 ? "second" : "seconds"}.`) || msg || { cooking: "Packing at the kitchen", driving: `Driving to ${p.place}`, arrived: "Enter your pickup code", open: `Take your food from ${doorText(p.doors)}.`, done: "Picked up. Heading back.", cancelled: "Order cancelled" }[p.phase];
   return (
     <div className={"pad" + (ready ? " screen" : "")}>
       {ready && <p className="where">The vehicle's keypad</p>}
       <p className={"say" + (bad ? " bad" : "")} role="status">{text}</p>
       {open ? <button className="big" onClick={p.shut}>Shut the doors</button> : ready && (
         <><div className={"digits" + (bad ? " bad" : "")} aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} className={code.length === i ? "next" : ""}>{code[i] ?? ""}</i>)}</div>
-          <div className="keys">{["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k, i) => k ? <button key={i} aria-label={k === "del" ? "Delete" : k} onClick={() => press(k)}>{k === "del" ? <Back /> : k}</button> : <span key={i} />)}</div></>
+          <div className="keys">{["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k, i) => k ? <button key={i} disabled={shutOut} aria-label={k === "del" ? "Delete" : k} onClick={() => press(k)}>{k === "del" ? <Back /> : k}</button> : <span key={i} />)}</div></>
       )}
     </div>
   );

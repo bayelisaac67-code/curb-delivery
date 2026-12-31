@@ -1,7 +1,7 @@
 import type { State } from "../shared/cart";
 import type { Order } from "../shared/order";
 
-export type Msg = { id: string; role: "you" | "app"; text: string };
+export type Msg = { id: string; role: "you" | "app"; text: string; at: number };
 export type Vehicle = Omit<Order, "code" | "tries" | "lines" | "total"> & { id: string };
 export type Store = {
   ready: boolean; state: State; order: (Order & { id: string }) | null; messages: Msg[]; thinking: boolean;

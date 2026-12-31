@@ -55,7 +55,7 @@ function useCamera(target: View) {
   return view;
 }
 
-type Props = { path?: LngLat[]; to: { id?: string; label: string; at: LngLat } | null; f: number; phase?: Phase; pick?: (at: LngLat) => void; choose?: (label: string) => void };
+type Props = { path?: LngLat[]; to: { id?: string; label: string; at: LngLat } | null; f: number; phase?: Phase; pick?: (at: LngLat) => void; choose?: (label: string) => void; /** A card to lay over the corner the route leaves free. */ card?: React.ReactNode };
 export function StreetMap(p: Props) {
   const el = useRef<HTMLDivElement>(null), [size, setSize] = useState([800, 600]);
   useEffect(() => { const ro = new ResizeObserver(([e]) => setSize([e.contentRect.width || 800, e.contentRect.height || 600])); ro.observe(el.current!); return () => ro.disconnect(); }, []);
@@ -78,6 +78,14 @@ export function StreetMap(p: Props) {
     const at = (x - view.x) / view.w, end = at > 0.8, start = at < 0.2;
     return <text x={end ? 10 : start ? -10 : 0} y={y} textAnchor={end ? "end" : start ? "start" : "middle"}>{text}</text>;
   };
+  const free = useMemo(() => {
+    if (!p.path) return "bl";
+    const W = 380, H = 184, pts = Array.from({ length: 81 }, (_, i) => xy(along(p.path!, i / 80).at)).map(([x, y]) => [((x - target.x) / target.w) * size[0], ((y - target.y) / target.h) * size[1]]);
+    const [gx, gy] = pts[80]; for (const x of [-70, 0, 70]) for (const y of [-60, -30]) pts.push([gx + x, gy + y]);
+    const hits = (left: boolean, low: boolean) => pts.filter(([x, y]) => (left ? x < W : x > size[0] - W) && (low ? y > size[1] - H : y < H)).length;
+    return ([["bl", hits(true, true)], ["tl", hits(true, false)], ["tr", hits(false, false)], ["br", hits(false, true)]] as [string, number][]).reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+    // Chosen once per trip, so the card doesn't move when the vehicle stops.
+  }, [p.path, size]);
   const goal = p.to && xy(p.path ? p.path[p.path.length - 1] : p.to.at), kitchen = xy(KITCHEN.at);
   return (
     <div ref={el} className={"map" + (p.pick ? " pick" : "") + (small ? " small" : "")} role="group" aria-label={p.path ? `Route to ${p.to?.label}` : "Map of downtown San Francisco"}
@@ -88,7 +96,7 @@ export function StreetMap(p: Props) {
         {p.path && <><path d={d(p.path)} className="route-edge" strokeWidth={13 * u} /><path d={d(p.path)} className="route" strokeWidth={8 * u} /></>}
         {car && p.phase !== "cooking" && <path d={d([...p.path!.slice(0, car.i + 1), car.at])} className="gone" strokeWidth={8 * u} />}
         {!p.path && SPOTS.filter((s) => s.id !== p.to?.id).map((s) => {
-          const [x, y] = xy(s.at), low = ["yerba", "draves", small ? "" : "cityhall"].includes(s.id), go = () => p.choose?.(s.label);
+          const [x, y] = xy(s.at), low = ["yerba", "draves", "boeddeker", small ? "" : "cityhall"].includes(s.id), go = () => p.choose?.(s.label);
           return (
             <g key={s.id} className="place" transform={`translate(${x} ${y}) scale(${u})`} role="button" tabIndex={0} aria-label={`Deliver to ${s.label}`}
               onClick={(e) => { e.stopPropagation(); go(); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }}>
@@ -97,13 +105,14 @@ export function StreetMap(p: Props) {
           );
         })}
         {!stopped && !(small && p.to && !p.path) && <g className="kitchen" transform={`translate(${kitchen[0]} ${kitchen[1]}) scale(${u})`}><rect x="-13" y="-13" width="26" height="26" rx="8" /><path d="M-5-6v4a2.500 2.500 0 0 0 5 0v-4M-2.500-6V7M5 7V-6q-3.500 2-3.500 7H5" />{!(small && p.path) && label(kitchen[0], KITCHEN.label, small ? -20 : 29)}</g>}
-        {goal && <g className="goal" transform={`translate(${goal[0]} ${goal[1]}) scale(${u})`}><ellipse rx="9" ry="4" className="under" />{!stopped && <><path d="M0 0C-5-9-15-15-15-26a15 15 0 0 1 30 0C15-15 5-9 0 0z" /><circle cy="-26" r="5.500" /></>}{label(goal[0], p.to!.label, -50)}</g>}
+        {goal && <g className="goal" transform={`translate(${goal[0]} ${goal[1]}) scale(${u})`}><ellipse rx="9" ry="4" className="under" />{!stopped && <><path d="M0 0C-5-9-15-15-15-26a15 15 0 0 1 30 0C15-15 5-9 0 0z" /><circle cy="-26" r="5.500" /></>}{label(goal[0], p.to!.label, stopped ? -76 : -50)}</g>}
         {car && c && (
           <g transform={`translate(${c[0]} ${c[1]}) scale(${u * (stopped ? 1.7 : 1)}) rotate(${(car.angle * 180) / Math.PI - 90})`} className="car">
             <rect x="-16" y="-31" width="32" height="62" rx="9" /><path d="M-9 33h18l-9 11z" /><image href={above} x="-13.500" y="-28.500" width="27" height="57" />
           </g>
         )}
       </svg>
+      {p.card && <div className={"card " + free}>{p.card}</div>}
     </div>
   );
 }

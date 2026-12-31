@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { encode } from "uqr";
 import { type Line, count, lineName, linePrice, total } from "../shared/cart";
 import { type Item, MENU, SIZES, money } from "../shared/menu";
 import { SPEEDUP, type Order, arrivedText, minutes, phase, placedText } from "../shared/order";
@@ -36,6 +37,12 @@ function Dish({ m, qty, add }: { m: Item; qty: number; add: (t: string) => void 
   );
 }
 
+/** A code to scan, so the doors can be opened from a second device. */
+function Scan({ url }: { url: string }) {
+  const { data, size } = useMemo(() => encode(url, { border: 2 }), [url]);
+  return <svg viewBox={`0 0 ${size} ${size}`} width="116" role="img" aria-label="QR code for the vehicle's screen"><path d={data.map((r, y) => r.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : "")).join("")).join("")} /></svg>;
+}
+
 function Cart({ lines, edit }: { lines: Line[]; edit: Store["edit"] }) {
   return (
     <section className="cart" aria-label="Your order">
@@ -56,7 +63,7 @@ function Replies({ messages, thinking, quiet, start }: { messages: Msg[]; thinki
   const [all, setAll] = useState(false), end = useRef<HTMLDivElement>(null), last = messages[messages.length - 1];
   useEffect(() => { if (end.current) end.current.scrollTop = end.current.scrollHeight; }, [last?.id, thinking, all]);
   if (!messages.length && !thinking) return <>{start}</>;
-  if (quiet && !all) return null;
+  if (quiet && !all) return <>{start}</>;
   const asked = messages[messages.length - 2]?.role === "you" ? messages[messages.length - 2] : undefined, shown = all ? messages : messages.slice(-1);
   return (
     <div className={"replies" + (all ? " all" : "")}>
@@ -100,7 +107,7 @@ export default function App({ store: s }: { store: Store }) {
       </header>
 
       <section className="view" aria-label="Map">
-        <StreetMap path={live ? o!.path : undefined} to={live ? o!.spot : spot} f={live ? progress(o!, now) : 0} phase={ph} pick={live ? undefined : pick} choose={(l) => send(`Deliver to ${l}`)} />
+        <StreetMap path={live ? o!.path : undefined} to={live ? o!.spot : spot} f={live ? progress(o!, now) : 0} phase={ph} card={live && s.shareable && ph !== "open" && <a className="scan" href={"?vehicle=" + o!.id} target="_blank" rel="noreferrer"><Scan url={`${location.origin}${location.pathname}?vehicle=${o!.id}`} /><span><b>Use your phone as the vehicle's screen</b>Scan this, then type your code there when it arrives.</span></a>} pick={live ? undefined : pick} choose={(l) => send(`Deliver to ${l}`)} />
         {!live && <p className={"tip" + (note ? "" : spot ? " sr" : " hint")} role="status">{note || (spot ? `Delivering to ${spot.label}` : "Tap the map to set your stop")}</p>}
         <Credit />
       </section>
@@ -112,7 +119,7 @@ export default function App({ store: s }: { store: Store }) {
             {!here && <Progress f={ph === "driving" ? progress(o!, now) : 0} to={o!.spot.label} />}
             {ph !== "open" && <div className="ticket"><p>Pickup code</p><strong aria-label={o!.code}>{o!.code}</strong></div>}
             {here && <Truck phase={ph!} doors={o!.doors} />}
-            {here ? <Keypad phase={ph!} doors={o!.doors} place={o!.spot.label} unlock={s.unlock} shut={s.shut} /> : (
+            {here ? <Keypad phase={ph!} doors={o!.doors} place={o!.spot.label} locked={Math.ceil((o!.lockedUntil - now) / 1000)} unlock={s.unlock} shut={s.shut} /> : (
               <><p className="behind">Your food is behind <b>{doorText(o!.doors)}</b>. Enter the code when the vehicle stops and they open.</p><Truck phase={ph!} doors={o!.doors} /></>
             )}
             {ph !== "arrived" && <ul className="receipt">{o!.lines.map((l) => <li key={l.key}><span>{l.qty} {lineName(l)}</span><b>{money(linePrice(l))}</b></li>)}<li className="sum"><span>Total, about {minutes(o!)} min door to door</span><b>{money(o!.total)}</b></li></ul>}
@@ -129,7 +136,7 @@ export default function App({ store: s }: { store: Store }) {
               </section>
             ))}
             {s.telegram?.startsWith("https://t.me/") && <p className="chat"><a href={s.telegram} target="_blank" rel="noreferrer">Order from Telegram</a> and get a message when it arrives.</p>}
-            <p className="small">This is a demo. The kitchen, menu, prices and vehicle are samples, and nothing is charged.</p>
+            <p className="fine">This is a demo. The kitchen, menu, prices and vehicle are samples, and nothing is charged.</p>
             <PhotoCredits />
           </>
         )}
@@ -137,7 +144,7 @@ export default function App({ store: s }: { store: Store }) {
 
       <footer>
         {!live && cart.length > 0 && <button className="big checkout" onClick={() => (spot ? tell(s.checkout()) : askWhere())}><span>{spot ? "Place order" : "Choose where it goes"}</span><b>{items} {items === 1 ? "item" : "items"}, {money(total(cart))}</b></button>}
-        <Replies messages={s.messages} thinking={s.thinking} quiet={live && !!last && [placedText(o!), arrivedText(o!)].includes(last.text)} start={live ? null : <div className="hints">{HINTS.map((h) => <button key={h} onClick={() => send(h)}>{h}</button>)}</div>} />
+        <Replies messages={s.messages} thinking={s.thinking} quiet={!!last && (live ? [placedText(o!), arrivedText(o!)].includes(last.text) : ph === "done" && last.at < o!.shutAt!)} start={live ? null : <div className="hints">{HINTS.map((h) => <button key={h} onClick={() => send(h)}>{h}</button>)}</div>} />
         <form onSubmit={(e) => { e.preventDefault(); send(text); }} className={voice.on ? "hearing" : ""}>
           <label htmlFor="order" className="sr">Your order</label>
           <input id="order" value={voice.on ? voice.heard : text} readOnly={voice.on} placeholder={voice.on ? "Listening" : live ? "Ask where it is" : "Two large pizzas to City Hall"} autoComplete="off" maxLength={400} onChange={(e) => setText(e.target.value)} />

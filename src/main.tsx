@@ -19,7 +19,7 @@ function Screen({ id }: { id: string }) {
   return (
     <main className="alone">
       <section className="view" aria-label="Map"><StreetMap path={o.path} to={o.spot} f={progress(o, now)} phase={ph} /><Credit /></section>
-      <section className={"trip " + ph} aria-label="The vehicle"><Truck phase={ph} doors={o.doors} /><Keypad phase={ph} doors={o.doors} place={o.spot.label} unlock={v.unlock} shut={v.shut} /></section>
+      <section className={"trip " + ph} aria-label="The vehicle"><Truck phase={ph} doors={o.doors} /><Keypad phase={ph} doors={o.doors} place={o.spot.label} locked={Math.ceil((o.lockedUntil - now) / 1000)} unlock={v.unlock} shut={v.shut} /></section>
     </main>
   );
 }

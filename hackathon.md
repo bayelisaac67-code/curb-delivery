@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** none on by default; the model is set with ORDER_MODEL
 - **Started:** 2026-12-31T06:03:36Z
-- **Last updated:** 2026-12-31T18:05:34Z
+- **Last updated:** 2026-12-31T18:29:24Z
 
 ## Partner evidence
 
@@ -59,3 +59,12 @@ replies, the pickup code and the arrival notice go back to it (`convex/chat.ts`,
 `tests/chat.test.ts`). Added a clean-machine check on
 Daytona and a phone-size order on Revyl. None of the three has run on its service yet
 (`scripts/clean_machine.mjs`, `verify/order.mts`).
+
+### 2026-12-31 - tried as a stranger would
+Ordering now handles plurals, misspellings, mixed sizes ("two pepperoni pizzas,
+one large and one small"), swaps and "cancel", and says so when a food or place
+isn't offered instead of dropping it (`shared/understand.ts`,
+`tests/shared.test.ts`). Speech keeps what is said while the connection opens and
+gives a clear message when the microphone fails (`src/voice.ts`). The keypad fits
+laptop screens and counts down while locked, and a code on the map opens the
+vehicle's own screen on a phone (`src/App.tsx`, `src/Vehicle.tsx`, `src/Map.tsx`).

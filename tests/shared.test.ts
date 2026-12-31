@@ -26,6 +26,15 @@ describe("understanding orders", () => {
     [["mushroom and olive veggie pizza"], "1 medium veggie pizza with mushrooms and olives"],
     [["pepperoni pizza", "with jalapeños"], "1 medium pepperoni pizza with jalapeños"],
     [["pepperoni pizza, two colas", "start over"], ""],
+    [["gimme 3 pepperonis n a coke", "actually make that 2 pepperonis"], "2 medium pepperoni pizzas and 1 cola"],
+    [["two pepperoni pizzas, one large and one small"], "1 large pepperoni pizza and 1 small pepperoni pizza"],
+    [["one large and one small pepperoni and a coke"], "1 large pepperoni pizza, 1 small pepperoni pizza and 1 cola"],
+    [["two pepperoni pizzas and one large margherita"], "2 medium pepperoni pizzas and 1 large margherita pizza"],
+    [["peperoni pizza and some galic bread"], "1 medium pepperoni pizza and 1 portion of garlic bread"],
+    [["pepperoni and wings", "change the wings to jollof"], "1 medium pepperoni pizza and 1 portion of jollof rice"],
+    [["a large pepperoni pizza without the pepperoni"], "1 large pepperoni pizza"],
+    [["half a dozen waters"], "6 waters"],
+    [["100 jollof rice"], ""],
     [["pepperoni pizza and a coke", "make the pizza large"], "1 large pepperoni pizza and 1 cola"],
   ])("%j", (lines, want) => expect(cart(...lines)).toBe(want));
 
@@ -42,6 +51,18 @@ describe("understanding orders", () => {
   test("asks which pizza, and admits when it's lost", () => {
     expect(talk("two large pizzas").reply).toMatch(/Which pizza/);
     expect(talk("colourless green ideas").reply).toMatch(/didn't catch/);
+  });
+  test("says what it left out instead of dropping it", () => {
+    expect(talk("a coke and a burger").reply).toMatch(/"burger" isn't on the menu.*1 cola/);
+    expect(talk("a coke and a burger to union square, place order").intent).toBe("none");
+    expect(talk("a hawaiian pizza").reply).toMatch(/"hawaiian pizza"/);
+    expect(talk("a large pepperoni to Golden Gate Bridge").reply).toMatch(/can't deliver to Golden Gate Bridge/);
+    expect(talk("a coke", "the ferry building").reply).toMatch(/don't know that place/);
+    expect(talk("jollof for me and my friends to share, thanks").reply).not.toMatch(/menu|deliver around/);
+  });
+  test("cancel clears the order, but not when a food is named", () => {
+    expect(talk("a coke", "cancel").intent).toBe("cancel");
+    expect(cartText(talk("a coke and wings", "cancel the coke").state.cart)).toBe("1 portion of hot wings");
   });
   test("vehicle limits hold", () => {
     const r = talk("9 pepperoni pizzas");

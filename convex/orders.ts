@@ -20,6 +20,7 @@ async function own(ctx: MutationCtx, sid: string) {
 }
 /** Saves a message. If the customer is ordering from a chat app, our side is sent there too. */
 async function say(ctx: MutationCtx, sid: string, role: "you" | "app", text: string, by?: string) {
+  if (!text) return;
   await ctx.db.insert("messages", { sid, role, text, by });
   const to = role === "app" ? (await session(ctx, sid))?.chatId : undefined;
   if (to) await tell(ctx, to, text);
@@ -42,7 +43,9 @@ async function active(ctx: QueryCtx, s: Doc<"sessions"> | null) {
 }
 
 async function place(ctx: MutationCtx, s: Doc<"sessions">, state: State) {
-  if (await active(ctx, s)) return "One order at a time. Pick this one up first.";
+  const now = await active(ctx, s);
+  // A second press of "Place order" is not a second order.
+  if (now) return now.placedAt > Date.now() - 5000 ? "" : "One order at a time. Pick this one up first.";
   if (!(await allow(ctx, "orders:all", 2000, 86_400_000))) return "The demo has reached today's order limit. Try again tomorrow.";
   const o = makeOrder(state, Date.now(), String(Math.floor(1000 + Math.random() * 9000)));
   if ("problem" in o) return o.problem;

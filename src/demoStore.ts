@@ -12,11 +12,11 @@ export function useStore(): Store {
   const ref = useRef<Data>({ state: EMPTY, order: null, messages: [] }), [, draw] = useState(0), timer = useRef<number>(undefined);
   const d = ref.current;
   const set = (p: Partial<Data>) => { Object.assign(ref.current, p); draw((n) => n + 1); };
-  const add = (role: Msg["role"], text: string) => set({ messages: [...ref.current.messages, { id: String(ref.current.messages.length), role, text }] });
+  const add = (role: Msg["role"], text: string) => set({ messages: [...ref.current.messages, { id: String(ref.current.messages.length), role, text, at: Date.now() }] });
   const live = () => { const o = ref.current.order; return o && !o.shutAt && !o.cancelledAt ? o : null; };
   useEffect(() => () => clearTimeout(timer.current), []);
   const place = () => {
-    if (live()) return "One order at a time. Pick this one up first.";
+    if (live()) return live()!.placedAt > Date.now() - 5000 ? "" : "One order at a time. Pick this one up first.";
     const o = makeOrder(ref.current.state, Date.now(), String(Math.floor(1000 + Math.random() * 9000)));
     if ("problem" in o) return o.problem;
     set({ order: { ...o, id: String(o.placedAt) }, state: EMPTY });
@@ -36,10 +36,10 @@ export function useStore(): Store {
   };
   return {
     ready: true, ...d, thinking: false, skew: 0, brain: "built-in rules", assembly: false, shareable: false, telegram: null,
-    say: async (text) => { if (!text.trim()) return; add("you", text.trim()); add("app", answer(text)); },
+    say: async (text) => { if (!text.trim()) return; add("you", text.trim()); const t = answer(text); if (t) add("app", t); },
     edit: (key, qty) => { const r = applyOp(ref.current.state, { t: "qty", key, qty }); set({ state: r.state }); if (r.problem) add("app", r.problem); },
     pin: async (at) => { const spot = spotAt(at); if (spot) set({ state: { ...ref.current.state, spot } }); return !!spot; },
-    checkout: async () => add("app", place()),
+    checkout: async () => { const t = place(); if (t) add("app", t); },
     unlock: async (code) => { const o = ref.current.order; if (!o) return { ok: false, say: "No order yet." }; const r = tryCode(o, code, Date.now()); set({ order: { ...o, ...r.patch } }); return r; },
     shut: () => { const o = ref.current.order; if (o?.openedAt && !o.shutAt) set({ order: { ...o, shutAt: Date.now() } }); },
     voiceToken: async () => null,

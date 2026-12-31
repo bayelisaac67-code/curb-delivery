@@ -24,7 +24,7 @@ export function useStore(): Store {
   const id = d?.order?._id;
   return {
     ready: !!d, state: d?.state ?? EMPTY, order: d?.order ? { ...(d.order as unknown as Order), id: d.order._id } : null,
-    messages: (d?.messages ?? []).map((m) => ({ id: m._id, role: m.role, text: m.text })), thinking: !!d?.thinkingSince && Date.now() + skew - d.thinkingSince < 40_000,
+    messages: (d?.messages ?? []).map((m) => ({ id: m._id, role: m.role, text: m.text, at: m._creationTime })), thinking: !!d?.thinkingSince && Date.now() + skew - d.thinkingSince < 40_000,
     skew, brain: d?.agent ? "Mastra agent" : "built-in rules", assembly: !!d?.voice, shareable: true, telegram: d?.telegram ?? null,
     say: (text) => send({ sid, text }), edit: (key, qty) => void edit({ sid, key, qty }), pin: (at) => pin({ sid, at }), checkout: () => checkout({ sid }),
     unlock: async (code) => (id ? unlock({ orderId: id, code }) : { ok: false, say: "No order yet." }), shut: () => void (id && shut({ orderId: id })), voiceToken: () => token({ sid }),
